@@ -1,0 +1,31 @@
+name: Publish Live Interpreter v1.1.0
+on:
+  push:
+    branches: [publish-live-interpreter-v1-1-0]
+    paths: [.github/workflows/publish-live-interpreter-v1-1-0.yml]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify and publish the signed APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh api repos/Dargeron/mandarin-translator/git/blobs/8701c0aad09bdf658cc3667156b67d04485b8da8 --jq .content | base64 --decode > Live-Interpreter.apk
+          echo 'e5073b8869d4c3397aa675a28461128583e983447d047fc467b5d173ead8a04d  Live-Interpreter.apk' | sha256sum --check
+          cat > release-notes.md <<'NOTES'
+          Android APK for live Mandarin–English interpreting.
+
+          - Choose OpenAI GPT-Transcribe or Cloudflare Whisper in Settings.
+          - Choose an OpenAI voice or an installed offline Mandarin voice.
+          - Optionally read English-to-Mandarin translations aloud automatically.
+
+          Download **Live-Interpreter.apk** below. Live mode uses your backend address and app access code. **Try demo** plays a sample conversation.
+
+          If the original APK from chat is installed, save your connection settings before uninstalling it. Android requires a one-time reinstall because this release has a different signing certificate.
+          NOTES
+          gh release create v1.1.0 Live-Interpreter.apk --repo Dargeron/mandarin-translator --target f9bf118364355b4299049ebfaab0ec82a4326b42 --title 'Live Interpreter v1.1.0' --notes-file release-notes.md --latest
