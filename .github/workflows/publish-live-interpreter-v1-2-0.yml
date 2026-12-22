@@ -1,0 +1,53 @@
+name: Publish Live Interpreter Local v1.2.0
+on:
+  push:
+    branches: [publish-live-interpreter-v1-2-0]
+    paths: [.github/workflows/publish-live-interpreter-v1-2-0.yml]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Fetch signed app data
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh api repos/Dargeron/mandarin-translator/git/blobs/2ca181a01fb8a9b7b8d2c0c5b7fc7e5e2377fb0f --jq .content | base64 --decode > app-parts
+          echo '5b11deca1c1a697a75cb951cc4526073d87e1a56958dbd3916ae351bbc046a63  app-parts' | sha256sum --check
+      - name: Restore native libraries and verify the exact signed APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --retry 3 -fsSL https://dl.google.com/dl/android/maven2/com/google/mlkit/translate/17.0.3/translate-17.0.3.aar -o translate.aar
+          echo 'b6194f7b42034309cf8299784b2d5d70a82a2e9287fbe1650dea4d1f3ad1fe55  translate.aar' | sha256sum --check
+          python3 - <<'PY'
+          from pathlib import Path
+          app = Path("app-parts").read_bytes()
+          library = Path("translate.aar").read_bytes()
+          # Insert the four unmodified compressed JNI entries from Google's AAR.
+          # Each tuple is the destination offset, source offset and byte count.
+          for dest, start, size in [[2565569,406270,6779503],[9345137,7185838,5994970],[15340164,13180865,7251653],[22591877,20432578,7098002]]:
+              app = app[:dest] + library[start:start+size] + app[dest:]
+          Path("Live-Interpreter-Local-1.2.0.apk").write_bytes(app)
+          PY
+          echo 'c10d3503dce2ae72e7de204163b9612ceab85a65014e9d8439181011cd0a18c0  Live-Interpreter-Local-1.2.0.apk' | sha256sum --check
+          unzip -tq Live-Interpreter-Local-1.2.0.apk
+          cat > notes.md <<'NOTES'
+          Mandarin and English live captions for Android 8 and later.
+
+          Download **Live-Interpreter-Local-1.2.0.apk** under Assets. This edition installs alongside v1.1.0 as **Live Interpreter Local**. For live use, enter your existing backend HTTPS address and app access code. Never enter an OpenAI API key in the app. **Try demo** works without a backend.
+
+          - OpenAI GPT-Transcribe remains the default paid transcription service. The original transcript appears before translation and remains visible if translation fails.
+          - Text translation runs on the device with Google ML Kit by default. Allow the initial language pack download, preferably on Wi-Fi. The microphone still needs an internet connection for transcription.
+          - Choose transcript-only mode or tap **Luna · paid** to translate a specific line with context, without resending the audio. Automatic paid translation is opt-in.
+          - The default voice uses an installed offline Mandarin voice. Automatic read-aloud is off by default.
+          - Long recordings now favor short pauses when dividing speech into clips.
+          NOTES
+      - name: Publish v1.2.0
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create v1.2.0 Live-Interpreter-Local-1.2.0.apk --repo Dargeron/mandarin-translator --target f9bf118364355b4299049ebfaab0ec82a4326b42 --title 'Live Interpreter Local v1.2.0' --notes-file notes.md --latest
