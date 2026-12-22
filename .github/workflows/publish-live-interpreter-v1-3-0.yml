@@ -1,0 +1,54 @@
+name: Publish Live Interpreter Local v1.3.0
+on:
+  push:
+    branches: [publish-live-interpreter-v1-3-0]
+    paths: [.github/workflows/publish-live-interpreter-v1-3-0.yml]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Fetch signed app data
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh api repos/Dargeron/mandarin-translator/git/blobs/4647f70228a1b27e398bc954bd78c2f00bc5ad99 --jq .content | base64 --decode > app-parts
+          echo 'f14fda581d350e470b33d418c79172c0a60a8e5a19a76f55d75770d17247ed25  app-parts' | sha256sum --check
+      - name: Restore native libraries and verify the exact signed APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --retry 3 -fsSL https://dl.google.com/dl/android/maven2/com/google/mlkit/translate/17.0.3/translate-17.0.3.aar -o translate.aar
+          echo 'b6194f7b42034309cf8299784b2d5d70a82a2e9287fbe1650dea4d1f3ad1fe55  translate.aar' | sha256sum --check
+          python3 - <<'PY'
+          from pathlib import Path
+          app = Path("app-parts").read_bytes()
+          library = Path("translate.aar").read_bytes()
+          # Insert the four unmodified compressed JNI entries from Google's AAR.
+          # Each tuple is the destination offset, source offset and byte count.
+          for dest, start, size in [[2575198,406270,6779503],[9354766,7185838,5994970],[15349793,13180865,7251653],[22601506,20432578,7098002]]:
+              app = app[:dest] + library[start:start+size] + app[dest:]
+          Path("Live-Interpreter-Local-1.3.0.apk").write_bytes(app)
+          PY
+          echo '6de0a34747df162a52369dc0683250c3c92b7119f0eec52224bb07c0ffa3ce2f  Live-Interpreter-Local-1.3.0.apk' | sha256sum --check
+          unzip -tq Live-Interpreter-Local-1.3.0.apk
+          cat > notes.md <<'NOTES'
+          **Install Live-Interpreter-Local-1.3.0.apk** on Android 8 or later. This updates v1.2.0 in place. Save any unsaved conversation before installing. The older v1.1 app can stay alongside it.
+
+          - Keep your captions through rotation, keyboard changes and screen recreation. Choose Light or Dark.
+          - To keep listening when locked or in another app, turn on **Keep listening in background & screen off** before tapping Listen and allow notifications. Speech continues going to your selected transcriber. Use **Stop** in the notification or app.
+          - Tap **Save** for the full conversation, including lines beyond the 100 visible cards. **History** lets you read, delete or export a saved copy as UTF-8 text or Markdown. No audio is saved. Uninstalling clears internal history.
+          - A single Google Translate attribution stays beside each relevant results panel.
+          - Use **Settings → Set up offline Mandarin voice** to open Android’s voice installer. Choose Chinese (Mainland China), download it and return to Speak.
+          - **Credits** shows an estimate of Luna translation spending on this device since v1.3. Open billing for your actual shared OpenAI API balance.
+
+          For a new installation use your own backend HTTPS address and app access code. No backend changes are required for an existing setup. Never enter an OpenAI API key in the app.
+          NOTES
+      - name: Publish v1.3.0
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create v1.3.0 Live-Interpreter-Local-1.3.0.apk --repo Dargeron/mandarin-translator --target f9bf118364355b4299049ebfaab0ec82a4326b42 --title 'Live Interpreter Local v1.3.0' --notes-file notes.md --latest
