@@ -1,0 +1,53 @@
+name: Publish Live Interpreter Local v1.4.0
+on:
+  push:
+    branches: [publish-live-interpreter-v1-4-0]
+    paths: [.github/workflows/publish-live-interpreter-v1-4-0.yml]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Fetch signed app data
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh api repos/Dargeron/mandarin-translator/git/blobs/9d3a07f8311b6ffbb4e42c3183288fe2aaa2cd60 --jq .content | base64 --decode > app-parts
+          echo 'aa7b80393f6fdae32ddf4406c1d47e7fad294f84a61df9074e6dacf4c48db803  app-parts' | sha256sum --check
+      - name: Restore native libraries and verify the exact signed APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --retry 3 -fsSL https://dl.google.com/dl/android/maven2/com/google/mlkit/translate/17.0.3/translate-17.0.3.aar -o translate.aar
+          echo 'b6194f7b42034309cf8299784b2d5d70a82a2e9287fbe1650dea4d1f3ad1fe55  translate.aar' | sha256sum --check
+          python3 - <<'PY'
+          from pathlib import Path
+          app = Path("app-parts").read_bytes()
+          library = Path("translate.aar").read_bytes()
+          # Insert the four unmodified compressed JNI entries from Google's AAR.
+          # Each tuple is the destination offset, source offset and byte count.
+          for dest, start, size in [[2580830,406270,6779503],[9360398,7185838,5994970],[15355425,13180865,7251653],[22607138,20432578,7098002]]:
+              app = app[:dest] + library[start:start+size] + app[dest:]
+          Path("Live-Interpreter-Local-1.4.0.apk").write_bytes(app)
+          PY
+          echo '373ae7e700aeaf38fb80acd4a2a0a27df1134527991f6eabc7a3b326defa82e5  Live-Interpreter-Local-1.4.0.apk' | sha256sum --check
+          unzip -tq Live-Interpreter-Local-1.4.0.apk
+          cat > notes.md <<'NOTES'
+          **Install Live-Interpreter-Local-1.4.0.apk** on Android 8 or later. Save your current conversation first. Install over v1.3 to keep settings and saved transcripts.
+
+          - **Mic · Auto** increases sensitivity after a quiet pause. Choose **Far** to pick up quiet voices immediately, or **Near** for the original sensitivity in noisy rooms.
+          - **Gemma 4** translates text via Cloudflare. Keep your preferred transcriber. Device translation is the backup if Gemma is unavailable or this installation estimates 8,000 Neurons used today. The estimate is local. Other apps may use the same allowance. The app never automatically switches to paid Luna.
+          - **Speak · device** uses your installed Mandarin voice. **Speak · paid** uses OpenAI.
+          - **New users** can choose **Set up → Set up my Cloudflare → Copy code & deploy**. Paste the generated code into the APP_ACCESS_TOKEN secret on Cloudflare. Return with your Worker’s HTTPS address and tap **Connect**. Cloudflare-only setup needs no OpenAI key.
+          - **Existing users** should [update the existing Worker](https://github.com/Dargeron/mandarin-translator#update-an-existing-worker-for-gemma) to enable Gemma. Keep your existing URL, AI binding and secrets. Then choose **Settings → Use Cloudflare only → Connect** for Whisper, Gemma and Android voice, or change only the translation option.
+
+          [Full setup guide](https://github.com/Dargeron/mandarin-translator) · [Deploy to Cloudflare](https://deploy.workers.cloudflare.com/?url=https://github.com/Dargeron/mandarin-translator)
+          NOTES
+      - name: Publish v1.4.0
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create v1.4.0 Live-Interpreter-Local-1.4.0.apk --repo Dargeron/mandarin-translator --target 1bfc2af4a3e6c1205555bd917fca96e395f86f85 --title 'Live Interpreter Local v1.4.0' --notes-file notes.md --latest
