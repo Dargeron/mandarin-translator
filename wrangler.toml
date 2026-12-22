@@ -1,0 +1,7 @@
+name = "live-interpreter"
+main = "interpreter.mjs"
+compatibility_date = "2025-11-01"
+workers_dev = true
+
+[ai]
+binding = "AI"
