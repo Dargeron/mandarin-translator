@@ -208,3 +208,15 @@ test("personal Workers can use Whisper and Gemma without an OpenAI key",async()=
   for(const path of ["/translate","/transcribe","/speak"]) assert.equal((await h(request(path,"{}"))).status,403);
   assert.equal(paid,0);
 });
+
+test("Whisper defaults to auto and uses Mandarin only for an explicit recovery request",async()=>{
+  const calls=[];
+  const h=createInterpreter({APP_ACCESS_TOKEN:token, AI:{async run(model,payload){
+    calls.push(payload.language);
+    return {text:payload.language==="zh"?"明天见。":"До завтра."};
+  }}},()=>{throw Error("No paid fallback");});
+  await successfulJson(await h(request("/transcribe-whisper",wav())));
+  assert.equal((await successfulJson(await h(request("/transcribe-whisper?language=zh",wav())))).transcript,"明天见。");
+  assert.equal((await h(request("/transcribe-whisper?language=ru",wav()))).status,400);
+  assert.deepEqual(calls,[undefined,"zh"]);
+});

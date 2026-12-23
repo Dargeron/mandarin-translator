@@ -4,6 +4,12 @@
 
 Live Mandarin–English captions for Android 8+. The APK can run a demo without a server. For live speech, deploy a small server called a Worker in your own Cloudflare account. You control access and usage. This repository contains the server template. The signed Android app is distributed under Releases.
 
+## Updating from v1.5.0
+
+Install v1.5.1 over v1.5.0. Your local settings and history stay in place. Update your existing Worker using the steps below so Whisper can retry a likely wrong-language clip with Mandarin selected. The first pass continues to detect English or Mandarin. A retry consumes one additional Whisper clip from the same Cloudflare account. Persistent Cyrillic results show an error and stay out of translation context.
+
+**Stop** ends recording and finishes previously recorded clips. Tap **Cancel** to discard remaining results and keep visible captions. **Clear** removes the current transcript, including pending results, and leaves saved History alone. If you clear while listening, recording continues on a fresh page. **Luna · paid** sends only the selected original and updates its translation in place.
+
 ## Set up your own account
 
 1. Install the latest APK and open **Set up → Set up my Cloudflare → Copy code & deploy**. This creates a private app code on your device and opens Cloudflare. You can also use the button below.
