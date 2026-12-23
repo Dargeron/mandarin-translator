@@ -1,0 +1,52 @@
+name: Publish Live Interpreter v1.5.1
+on:
+  push:
+    branches: [publish-live-interpreter-v1-5-1]
+    paths: [.github/workflows/publish-live-interpreter-v1-5-1.yml]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Fetch signed app data
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh api repos/Dargeron/mandarin-translator/git/blobs/11d24a2df416a08b069b70ff31ea19ca27530df8 --jq .content | base64 --decode > app-parts
+          echo '0780fff4be1aaee68e0f99ea3bd1ea65bdd1fbd21cbc44849a94cb6776797e0a  app-parts' | sha256sum --check
+      - name: Restore native libraries and verify the exact signed APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --retry 3 -fsSL https://dl.google.com/dl/android/maven2/com/google/mlkit/translate/17.0.3/translate-17.0.3.aar -o translate.aar
+          echo 'b6194f7b42034309cf8299784b2d5d70a82a2e9287fbe1650dea4d1f3ad1fe55  translate.aar' | sha256sum --check
+          python3 - <<'PY'
+          from pathlib import Path
+          app = Path("app-parts").read_bytes()
+          library = Path("translate.aar").read_bytes()
+          # Insert the four unmodified compressed JNI entries from Google's AAR.
+          # Each tuple is the destination offset, source offset and byte count.
+          for dest, start, size in [[2589718,406270,6779503],[9369286,7185838,5994970],[15364313,13180865,7251653],[22616026,20432578,7098002]]:
+              app = app[:dest] + library[start:start+size] + app[dest:]
+          Path("Live-Interpreter-1.5.1.apk").write_bytes(app)
+          PY
+          echo '6f156b10e7e7e88ddc54de70d1ad48651c7d71a6f967a773361a29f1eeb55263  Live-Interpreter-1.5.1.apk' | sha256sum --check
+          unzip -tq Live-Interpreter-1.5.1.apk
+          cat > notes.md <<'NOTES'
+          **Install Live-Interpreter-1.5.1.apk over v1.5.0** to retain settings and saved history. No new account or setup code needed.
+
+          - **Whisper** retries likely Cyrillic misrecognitions once. A retry consumes one more Whisper clip. Persistent failures are flagged and kept out of translation context. No automatic paid transcription fallback.
+          - **Luna** now requests only the chosen original sentence when you tap its button. It replaces that translation in place and leaves nearby rows alone. Automatic translation keeps its conversation context.
+          - **Stop** ends microphone capture. The app shows how many previously recorded requests are still finishing. Tap **Cancel** to keep visible text and ignore outstanding results. Requests already sent may still count toward usage.
+          - **Clear** removes the current transcript and discards pending results without requiring Save. If you clear while listening, the microphone stays on for the next conversation. Saved history is unchanged.
+
+          If you manage your own Worker, [update its script](https://github.com/Dargeron/mandarin-translator#update-an-existing-worker-for-gemma) for the explicit Mandarin hint on retries. Older Workers still use automatic language detection. Keep your existing address, binding and secrets.
+          NOTES
+      - name: Publish v1.5.1
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create v1.5.1 Live-Interpreter-1.5.1.apk --repo Dargeron/mandarin-translator --target 8d780c7ea3917705c9343383f658f1f73ff93898 --title 'Live Interpreter v1.5.1' --notes-file notes.md --latest
