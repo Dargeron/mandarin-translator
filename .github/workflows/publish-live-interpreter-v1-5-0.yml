@@ -1,0 +1,51 @@
+name: Publish Live Interpreter v1.5.0
+on:
+  push:
+    branches: [publish-live-interpreter-v1-5-0]
+    paths: [.github/workflows/publish-live-interpreter-v1-5-0.yml]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Fetch signed app data
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh api repos/Dargeron/mandarin-translator/git/blobs/3cf180a2f9f82e9a9f13fc40271462e1ff4e381c --jq .content | base64 --decode > app-parts
+          echo 'fb957f8f421f7fb87f825678453091283af950c9587e1713f63ce0440e366adf  app-parts' | sha256sum --check
+      - name: Restore native libraries and verify the exact signed APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --retry 3 -fsSL https://dl.google.com/dl/android/maven2/com/google/mlkit/translate/17.0.3/translate-17.0.3.aar -o translate.aar
+          echo 'b6194f7b42034309cf8299784b2d5d70a82a2e9287fbe1650dea4d1f3ad1fe55  translate.aar' | sha256sum --check
+          python3 - <<'PY'
+          from pathlib import Path
+          app = Path("app-parts").read_bytes()
+          library = Path("translate.aar").read_bytes()
+          # Insert the four unmodified compressed JNI entries from Google's AAR.
+          # Each tuple is the destination offset, source offset and byte count.
+          for dest, start, size in [[2587775,406270,6779503],[9367343,7185838,5994970],[15362370,13180865,7251653],[22614083,20432578,7098002]]:
+              app = app[:dest] + library[start:start+size] + app[dest:]
+          Path("Live-Interpreter-1.5.0.apk").write_bytes(app)
+          PY
+          echo '08a0aa94c7013c034c7d9dfa11732dd39343509eba0004b8e6b6f6ed812d3533  Live-Interpreter-1.5.0.apk' | sha256sum --check
+          unzip -tq Live-Interpreter-1.5.0.apk
+          cat > notes.md <<'NOTES'
+          **Install Live-Interpreter-1.5.0.apk** on Android 8+. This edition appears as **Interpreter · Conversations**. The previous signing key was unavailable, so it installs alongside v1.4. Keep v1.4 for its saved History. Settings and saved transcripts are separate.
+
+          - Open **Set up** and use your existing Worker address and app access code. Select **Use Cloudflare only → Connect** for Whisper, Gemma and on-device speech. Your v1.4 Worker already supports this release. New users can follow the [personal Cloudflare setup guide](https://github.com/Dargeron/mandarin-translator).
+          - Tablet captions now align the original and translation in two columns. Phones stack them by default. Change **Layout** and use **A− / A+** while listening. The default is 15 sp.
+          - **Conversation** waits for a 1.1-second pause and combines up to two related fragments before translating. Choose **Long** for 1.6 seconds and up to three fragments, or **Quick** for the old timing. Longer modes can delay translation. The original appears as each clip returns. Each audio request still fits the 9-second Worker limit.
+          - Tap **•••** beside a row for available phrase actions, including Speak, Show and optional paid Luna. Tap **Earlier lines** to read beyond the last 100 rows and **Latest** to return to live captions. Save still includes the whole conversation.
+          - Tap **Set up → Try demo → Play sample** to preview the layout without an account.
+          NOTES
+      - name: Publish v1.5.0
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create v1.5.0 Live-Interpreter-1.5.0.apk --repo Dargeron/mandarin-translator --target 1bfc2af4a3e6c1205555bd917fca96e395f86f85 --title 'Live Interpreter v1.5.0' --notes-file notes.md --latest
