@@ -101,7 +101,7 @@
         android:id="@+id/moving"
         style="@style/Soft"
         android:layout_marginTop="14dp"
-        android:text="An installed app can’t show its code. If you don’t have yours, copy a new one under “Set up a new one” and put it in your Worker as APP_ACCESS_TOKEN_2. The other app then keeps working." />
+        android:text="An installed app can’t show its code. If you don’t have yours, copy a new one under “Set up a new one” and put it in your Worker as APP_ACCESS_TOKEN_2. The Worker needs its December 2026 code for that. The other app then keeps working." />
 
     <TextView
         style="@style/Soft"
