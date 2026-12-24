@@ -297,11 +297,21 @@ final class Conversation {
             lines.add(open);
             return;
         }
-        String before = open.text;
+        String before = unfinished(open.text);
         boolean latinJoin = UnicodeScript.of(before.codePointBefore(before.length())) == UnicodeScript.LATIN
                 && UnicodeScript.of(result.transcript.codePointAt(0)) == UnicodeScript.LATIN;
         boolean space = Language.ENGLISH.equals(source) || latinJoin;
         open.text = before + (space ? " " : "") + result.transcript;
+    }
+
+    /**
+     * Whisper ends every clip like a sentence, also when the speaker only paused. Where the line
+     * goes on, a full stop would mislead the reader and the translator, so it becomes a comma.
+     */
+    static String unfinished(String text) {
+        String start = text.replaceFirst("(\\.{3}|…+)$", "");
+        if (start.isEmpty()) return text;
+        return start.endsWith("。") ? start.substring(0, start.length() - 1) + "，" : start;
     }
 
     /** Ends the open line, if there is one, and sends it for translation. */

@@ -113,6 +113,19 @@ public final class ConversationTest {
     }
 
     @Test
+    public void aPauseIsNotAFullStop() {
+        assertEquals("我本来想，", Conversation.unfinished("我本来想。"));
+        assertEquals("你好吗？", Conversation.unfinished("你好吗？"));
+        assertEquals("I was going to", Conversation.unfinished("I was going to..."));
+        assertEquals("I agree.", Conversation.unfinished("I agree."));
+        say("我本来想。", true);
+        say("明天去。", true);
+        app.conversation.lineEnded();
+        settle();
+        assertEquals(List.of("我本来想，明天去。|<我本来想，明天去。>"), texts());
+    }
+
+    @Test
     public void aChangeOfLanguageStartsANewLine() {
         app.microphone.start(false);
         say("我们走吧", true);
