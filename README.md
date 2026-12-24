@@ -8,7 +8,7 @@ Live Mandarin–English captions with pinyin for Android 8+. The APK can play a 
 
 - **Pinyin** above every Chinese word, in what is said and in what is translated. It is worked out on the device, without a network request. One tap turns it on or off, also for lines that are already there.
 - The conversation is stored as it happens. Rotating the tablet, locking it or closing the app loses nothing.
-- Words appear sooner: a clip is on its way after 0.6 seconds of silence instead of 1.1, and connections stay open between requests.
+- Words appear sooner: a phrase of 2.5 seconds or more is on its way after 0.6 seconds of silence instead of 1.1, and connections stay open between requests. A pause of up to a second still doesn’t break the line.
 - Phrases wait for up to 90 seconds when the connection drops, instead of being lost.
 - Side by side, **Chinese is always on the left and English on the right**. What was said is in ink, and the interpreter's words are in green. Tap a line to hear it, show it large, copy it or translate it again.
 
