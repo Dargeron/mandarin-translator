@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<HorizontalScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="4dp"
+    android:scrollbars="none">
+
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="-12dp"
+        android:gravity="center_vertical">
+
+        <TextView
+            android:id="@+id/speak"
+            style="@style/Action"
+            android:drawableStart="@drawable/ic_speak"
+            android:text="Speak" />
+
+        <TextView
+            android:id="@+id/large"
+            style="@style/Action"
+            android:drawableStart="@drawable/ic_large"
+            android:text="Show large" />
+
+        <TextView
+            android:id="@+id/copy"
+            style="@style/Action"
+            android:drawableStart="@drawable/ic_copy"
+            android:text="Copy" />
+
+        <TextView
+            android:id="@+id/translate"
+            style="@style/Action"
+            android:drawableStart="@drawable/ic_again"
+            android:text="Translate" />
+
+        <TextView
+            android:id="@+id/refine"
+            style="@style/Action"
+            android:drawableStart="@drawable/ic_refine"
+            android:text="Improve with Luna, paid" />
+
+        <TextView
+            android:id="@+id/engine"
+            style="@style/Soft"
+            android:layout_width="wrap_content"
+            android:layout_marginStart="10dp"
+            android:textSize="13sp" />
+    </LinearLayout>
+</HorizontalScrollView>

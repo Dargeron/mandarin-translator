@@ -2,6 +2,11 @@ plugins {
     id 'com.android.application'
 }
 
+// v1.5.1 and earlier were signed with a key that is lost, so Android refuses to install this app
+// over them. Building with -PsideBySide=true (or setting it in gradle.properties) gives the app an
+// id and a name of its own, and both can be installed. See the README.
+def sideBySide = findProperty('sideBySide').toString().toBoolean()
+
 android {
     namespace 'app.liveinterpreter'
     compileSdk 35
@@ -9,11 +14,37 @@ android {
 
     defaultConfig {
         applicationId 'app.liveinterpreter.conversation'
+        if (sideBySide) applicationIdSuffix '.v2'
+        manifestPlaceholders = [label: sideBySide ? 'Interpreter 2' : '@string/app_name']
         minSdk 26
         targetSdk 34
-        versionCode 7
-        versionName '1.5.1'
+        versionCode 8
+        versionName '2.0.0'
+        // Phones and tablets are ARM. The other two copies of the translation library took up a
+        // third of the download. Add 'x86_64' for an emulator.
+        ndk { abiFilters 'arm64-v8a', 'armeabi-v7a' }
     }
+
+    signingConfigs {
+        // One key for every build, so that updates install in place.
+        if (System.getenv('APPS_KEYSTORE')) {
+            shared {
+                storeFile file(System.getenv('APPS_KEYSTORE'))
+                storeType 'PKCS12'
+                storePassword System.getenv('APPS_KEYSTORE_PASSWORD')
+                keyAlias System.getenv('APPS_KEY_ALIAS')
+                keyPassword System.getenv('APPS_KEYSTORE_PASSWORD')
+            }
+        }
+    }
+
+    buildTypes {
+        configureEach {
+            signingConfig signingConfigs.findByName('shared') ?: signingConfigs.debug
+        }
+    }
+
+    buildFeatures { buildConfig true }
 
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
@@ -23,8 +54,27 @@ android {
     packagingOptions {
         jniLibs { useLegacyPackaging true }
     }
+
+    testOptions {
+        unitTests {
+            includeAndroidResources true
+            all {
+                maxHeapSize '1536m'
+                systemProperty 'robolectric.graphicsMode', 'NATIVE'
+                systemProperty 'robolectric.pixelCopyRenderMode', 'hardware'
+                // For networks that need a mirror: ROBOLECTRIC_REPO=http://...
+                if (System.getenv('ROBOLECTRIC_REPO')) {
+                    systemProperty 'robolectric.dependency.repo.url', System.getenv('ROBOLECTRIC_REPO')
+                }
+                if (System.getenv('SHOTS')) environment 'SHOTS', System.getenv('SHOTS')
+            }
+        }
+    }
 }
 
 dependencies {
+    implementation project(':pinyin')
     implementation 'com.google.mlkit:translate:17.0.3'
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.robolectric:robolectric:4.17'
 }

@@ -5,23 +5,37 @@ import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayDeque;
-import java.util.function.BiConsumer;
-import java.util.function.Consumer;
 
 /**
- * Cuts a stream of 20 ms frames into phrases. Opens on speech, closes on a pause, and splits long
- * phrases at the best pause so that each clip fits the Worker's nine-second limit.
+ * Cuts a stream of 20 ms frames into clips to upload, and groups the clips into lines.
+ *
+ * <p>A clip opens on speech. At the slower paces it goes out at the first short pause, while the
+ * longer pause that ends the line is still being waited for, so the words are usually back by the
+ * time the line is over. Long clips are split at the best pause to fit the Worker's nine-second
+ * limit.
  */
 final class SpeechGate {
     static final int SAMPLE_RATE = 16_000;
     static final int FRAME_SAMPLES = 320;
     private static final int FRAME_BYTES = FRAME_SAMPLES * 2;
 
-    // Pace: how long a pause ends a phrase.
+    interface Listener {
+        /** A WAV clip. {@code more} means that the line goes on; {@link #lineEnded} may follow. */
+        void clip(byte[] wav, boolean more);
+
+        /** The pause after the last clip turned out to be the end of the line. */
+        void lineEnded();
+    }
+
+    // Pace: how long a pause ends a line.
     static final int QUICK = 0;
     static final int CONVERSATION = 1;
     static final int LONG = 2;
-    private static final int[] PAUSES = {26, 55, 80};
+    private static final int[] LINE_PAUSES = {26, 55, 80};
+    /** The shorter pause that sends a clip on its way. Equal to the above when there is none. */
+    private static final int[] CLIP_PAUSES = {26, 30, 36};
+    /** Shorter clips than this wait for the end of the line: Whisper needs some context. */
+    private static final int MIN_EARLY_FRAMES = 85;
 
     // Microphone sensitivity.
     static final int AUTO = 0;
@@ -33,15 +47,20 @@ final class SpeechGate {
     private static final int LEADING_FRAMES = 12;
     private static final int KEPT_TRAILING_FRAMES = 8;
     private static final int MIN_VOICED_FRAMES = 5;
+    /** A fan or an engine that stays this even for two seconds is not a voice. */
+    private static final int STEADY_FRAMES = 100;
+    private static final double STEADY_RATIO = 1.6;
 
-    private final BiConsumer<byte[], Boolean> listener;
-    private final int endSilence;
+    private final Listener listener;
+    private final int linePause;
+    private final int clipPause;
     private final boolean coalesce;
     private final int limit;
     private final ArrayDeque<byte[]> leading = new ArrayDeque<>();
 
     private int mode = AUTO;
     private double noiseFloor = 90;
+    private double frameRms;
     private int idleFrames;
     private int attack;
     private int weakAttack;
@@ -52,6 +71,9 @@ final class SpeechGate {
     private int quiet;
     private double loudest;
     private double quietest;
+    /** The last clip was sent early, so the line is still open. Counts the pause in frames. */
+    private boolean lineOpen;
+    private int linePauseSoFar;
 
     // Where to split a phrase that reaches the limit.
     private int pauseCut;
@@ -61,16 +83,23 @@ final class SpeechGate {
     private double lastRms;
     private double priorRms;
 
-    SpeechGate(Consumer<byte[]> listener) {
-        this(QUICK, (wav, more) -> listener.accept(wav));
-    }
-
-    /** The listener receives a WAV clip and whether the same phrase continues in the next clip. */
-    SpeechGate(int pace, BiConsumer<byte[], Boolean> listener) {
+    SpeechGate(int pace, Listener listener) {
         this.listener = listener;
-        endSilence = PAUSES[pace];
+        linePause = LINE_PAUSES[pace];
+        clipPause = CLIP_PAUSES[pace];
         coalesce = pace != QUICK;
         limit = coalesce ? 445 : 400;
+    }
+
+    /** Speech is being recorded at this moment. */
+    boolean open() {
+        return phrase != null && quiet < 15;
+    }
+
+    /** The last frame's loudness on a scale of 0 to 1, from -58 dB to -16 dB. */
+    float level() {
+        double decibels = 20 * Math.log10(Math.max(1, frameRms) / 32_768);
+        return (float) Math.min(1, Math.max(0, (decibels + 58) / 42));
     }
 
     void setMode(int mode) {
@@ -113,8 +142,11 @@ final class SpeechGate {
         }
         double mean = (double) sum / frame.length;
         double rms = Math.sqrt(Math.max(0, squares / frame.length - mean * mean));
+        frameRms = rms;
 
-        boolean idle = phrase == null;
+        boolean waiting = phrase == null;
+        // Within a line, a voice may come back softly.
+        boolean idle = waiting && !lineOpen;
         if (idle && idleFrames < 125) idleFrames++;
         double boost = mode == NEAR ? 0 : mode == FAR ? 1
                 : Math.min(1, Math.max(0, (idleFrames - 20) / 65.0));
@@ -132,7 +164,7 @@ final class SpeechGate {
             pcm[i * 2] = (byte) frame[i];
             pcm[i * 2 + 1] = (byte) (frame[i] >> 8);
         }
-        if (idle) {
+        if (waiting) {
             waitForSpeech(pcm, rms, strong, weak);
         } else {
             extendPhrase(pcm, rms, strong, speech);
@@ -147,7 +179,10 @@ final class SpeechGate {
                 ? Math.min(WEAK_ATTACK_FRAMES, weakAttack + 1)
                 : Math.max(0, weakAttack - 2);
         if (!strong && !weak) noiseFloor += (Math.max(20, rms) - noiseFloor) * 0.055;
-        if (attack < ATTACK_FRAMES && !(weak && weakAttack >= WEAK_ATTACK_FRAMES)) return;
+        if (attack < ATTACK_FRAMES && !(weak && weakAttack >= WEAK_ATTACK_FRAMES)) {
+            if (lineOpen && ++linePauseSoFar >= linePause) endLine();
+            return;
+        }
 
         openedSoft = attack < ATTACK_FRAMES;
         loudest = rms;
@@ -157,6 +192,7 @@ final class SpeechGate {
         leading.clear();
         voiced = openedSoft ? weakAttack : attack;
         quiet = 0;
+        linePauseSoFar = 0;
     }
 
     private void extendPhrase(byte[] pcm, double rms, boolean strong, boolean speech) {
@@ -194,8 +230,19 @@ final class SpeechGate {
             resetPhrase();
             return;
         }
-        if (quiet >= endSilence) {
+        if (!openedSoft && frames >= STEADY_FRAMES && quiet == 0 && loudest < STEADY_RATIO * quietest) {
+            // Without this, an air conditioner would be recorded and uploaded without end.
+            noiseFloor = Math.max(noiseFloor, quietest);
+            resetPhrase();
+            return;
+        }
+        if (quiet >= linePause) {
             finish();
+            return;
+        }
+        if (quiet == clipPause && clipPause < linePause && frames - quiet >= MIN_EARLY_FRAMES
+                && voiced >= MIN_VOICED_FRAMES * 4 && !openedSoft) {
+            sendEarly();
             return;
         }
         if (frames < limit) return;
@@ -207,21 +254,46 @@ final class SpeechGate {
     private void split() {
         byte[] pcm = phrase.toByteArray();
         int cut = (pauseCut > 0 ? pauseCut : coalesce ? valley : 350) * FRAME_BYTES;
-        listener.accept(asWav(pcm, cut, openedSoft), coalesce);
+        listener.clip(asWav(pcm, cut, openedSoft), coalesce);
+        lineOpen = coalesce;
         phrase.reset();
         phrase.write(pcm, cut, pcm.length - cut);
         forgetCuts();
+        // Judge the rest by itself, so that trailing silence or noise isn't sent as speech.
+        voiced = Math.max(0, (pcm.length - cut) / FRAME_BYTES - quiet);
+        loudest = lastRms;
+        quietest = lastRms;
     }
 
-    /** Emits the current phrase, if there is enough speech in it. */
+    private void sendEarly() {
+        int paused = quiet;
+        listener.clip(trimmed(), true);
+        resetPhrase();
+        lineOpen = true;
+        linePauseSoFar = paused;
+    }
+
+    private byte[] trimmed() {
+        byte[] pcm = phrase.toByteArray();
+        return asWav(pcm, pcm.length - Math.max(0, quiet - KEPT_TRAILING_FRAMES) * FRAME_BYTES, openedSoft);
+    }
+
+    private void endLine() {
+        lineOpen = false;
+        linePauseSoFar = 0;
+        idleFrames = 0;
+        listener.lineEnded();
+    }
+
+    /** Ends the line. Emits the current clip if there is enough speech in it. */
     void finish() {
         if (phrase != null && voiced >= MIN_VOICED_FRAMES && (!openedSoft || loudest >= quietest * 1.12)) {
-            byte[] pcm = phrase.toByteArray();
-            int length = pcm.length - Math.max(0, quiet - KEPT_TRAILING_FRAMES) * FRAME_BYTES;
-            listener.accept(asWav(pcm, length, openedSoft), false);
+            listener.clip(trimmed(), false);
+            lineOpen = false;
         }
         if (phrase != null && !openedSoft) idleFrames = 0;
         resetPhrase();
+        if (lineOpen) endLine();
     }
 
     void resetPhrase() {

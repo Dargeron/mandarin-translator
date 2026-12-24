@@ -14,8 +14,44 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
-/** Talks to the user's own Worker. All calls block. */
+/**
+ * Talks to the user's own Worker. All calls block.
+ *
+ * <p>Connections stay open between requests: a new TLS connection costs two or three round trips,
+ * and every caption needs two requests.
+ */
 final class BackendClient {
+    /** An answer other than 200. The message is meant for the user. */
+    static final class Refused extends IOException {
+        final int status;
+
+        Refused(int status, String message) {
+            super(message);
+            this.status = status;
+        }
+
+        /** The Worker says that today's Workers AI allowance is used up. */
+        boolean allowanceUsedUp() {
+            return status == 429 && String.valueOf(getMessage()).contains("allowance");
+        }
+    }
+
+    interface Call<T> {
+        T run() throws IOException, JSONException;
+    }
+
+    /** Lets a caller give up on a request that is being repeated, and learn that it is waiting. */
+    interface Watch {
+        boolean cancelled();
+
+        void offline();
+    }
+
+    private static final long[] SERVER_PAUSES = {500, 1_500};
+    private static final long[] OFFLINE_PAUSES = {300, 1_000, 2_000, 4_000, 8_000};
+    /** How long a request waits for the network to come back. */
+    static final long PATIENCE = 90_000;
+
     /** The Worker accepts at most 9 s of 16 kHz mono PCM plus the WAV header. */
     static final int MAX_WAV_BYTES = 16_000 * 2 * 9 + 44;
     static final int ONSET_BYTES = 3_200;
@@ -29,10 +65,10 @@ final class BackendClient {
     BackendClient(String endpoint, String token, boolean cloudflareWhisper) {
         this.endpoint = normalizedEndpoint(endpoint);
         if (token.startsWith("sk-")) {
-            throw new IllegalArgumentException("Only enter the app access code. Store API keys in your Worker.");
+            throw new IllegalArgumentException("That is an OpenAI key. Enter the app access code here, and keep API keys in your Worker.");
         }
         if (token.length() < 24 || token.length() > 256 || !token.matches("[!-~]+")) {
-            throw new IllegalArgumentException("Enter your app access code (at least 24 characters).");
+            throw new IllegalArgumentException("Enter the app access code. It has at least 24 characters.");
         }
         this.token = token;
         this.cloudflareWhisper = cloudflareWhisper;
@@ -55,19 +91,68 @@ final class BackendClient {
             }
             return uri.toASCIIString().replaceFirst("/+$", "");
         } catch (Exception e) {
-            throw new IllegalArgumentException("Enter the full HTTPS address of your backend.");
+            throw new IllegalArgumentException("Enter the full address of your Worker, starting with https://");
         }
     }
 
     void check() throws IOException, JSONException {
         JSONObject health = requestJson("/health", null, null);
         if (health.optInt("version") != 1) {
-            throw new IOException("This address didn’t return a Live Interpreter backend.");
+            throw new IOException("There is no Live Interpreter Worker at this address.");
         }
         supportsGemma = health.optBoolean("gemma", false);
         supportsOpenAI = health.optBoolean("openai", true);
         if (cloudflareWhisper && !health.optBoolean("cloudflareWhisper")) {
-            throw new IOException("This backend doesn’t support Cloudflare Whisper. Select OpenAI or update the backend.");
+            throw new IOException("This Worker has no Workers AI binding, so it can’t run Whisper. Add the binding, or choose OpenAI.");
+        }
+    }
+
+    /** Opens a connection ahead of the first phrase. Failure doesn't matter here. */
+    void warmUp() {
+        try {
+            request("/health", null, null, 60_000);
+        } catch (IOException e) {
+            // The first real request will report it.
+        }
+    }
+
+    /**
+     * Repeats a request that failed for a passing reason: busy server, broken connection, or no
+     * network at all, for up to {@link #PATIENCE}. Every request here is safe to repeat.
+     */
+    static <T> T persist(Watch watch, Call<T> call) throws IOException, JSONException {
+        long started = System.nanoTime();
+        int refusals = 0;
+        int timeouts = 0;
+        int breaks = 0;
+        for (;;) {
+            long pause;
+            try {
+                return call.run();
+            } catch (Refused e) {
+                boolean passing = e.status == 502 || e.status == 503 || e.status == 504
+                        || e.status == 429 && !e.allowanceUsedUp();
+                if (!passing || refusals == SERVER_PAUSES.length) throw e;
+                pause = SERVER_PAUSES[refusals++];
+            } catch (javax.net.ssl.SSLPeerUnverifiedException | javax.net.ssl.SSLHandshakeException e) {
+                throw e;
+            } catch (java.net.SocketTimeoutException e) {
+                if (timeouts++ == 1) throw e;
+                pause = 0;
+            } catch (IOException e) {
+                // An idle connection that the network dropped fails once and works at once after that.
+                pause = breaks == 0 ? 0 : OFFLINE_PAUSES[Math.min(breaks - 1, OFFLINE_PAUSES.length - 1)];
+                breaks++;
+                if (breaks > 1) watch.offline();
+                if ((System.nanoTime() - started) / 1_000_000 + pause > PATIENCE) throw e;
+            }
+            try {
+                Thread.sleep(pause);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                throw new IOException("Interrupted");
+            }
+            if (watch.cancelled()) throw new IOException("Cancelled");
         }
     }
 
@@ -75,9 +160,9 @@ final class BackendClient {
         return requestJson(cloudflareWhisper ? "/transcribe-whisper" : "/transcribe", "audio/wav", wav);
     }
 
-    JSONObject retryMandarin(byte[] wav) throws IOException, JSONException {
-        if (!cloudflareWhisper) throw new IOException("Requires Whisper.");
-        return requestJson("/transcribe-whisper?language=zh", "audio/wav", padOnset(wav));
+    /** Tells Whisper which language it is, after it guessed a wrong one. */
+    JSONObject retry(byte[] wav, String language) throws IOException, JSONException {
+        return requestJson("/transcribe-whisper?language=" + language, "audio/wav", padOnset(wav));
     }
 
     /** Adds up to 0.1 s of silence before the speech, within the Worker's size limit. */
@@ -121,6 +206,7 @@ final class BackendClient {
 
     private byte[] request(String path, String type, byte[] body, int limit) throws IOException {
         HttpURLConnection connection = (HttpURLConnection) URI.create(endpoint + path).toURL().openConnection();
+        boolean reusable = false;
         try {
             connection.setConnectTimeout(6_000);
             connection.setReadTimeout(21_000);
@@ -137,7 +223,7 @@ final class BackendClient {
             }
             int status = connection.getResponseCode();
             if (status != 200) {
-                String message = "Backend request failed (HTTP " + status + ").";
+                String message = "The Worker answered with an error (HTTP " + status + ").";
                 try (InputStream error = connection.getErrorStream()) {
                     if (error != null) {
                         message = new JSONObject(new String(read(error, 8_192), StandardCharsets.UTF_8))
@@ -146,13 +232,17 @@ final class BackendClient {
                 } catch (IOException | JSONException ignored) {
                     // Keep the status message.
                 }
-                throw new IOException(message);
+                reusable = true;
+                throw new Refused(status, message);
             }
             try (InputStream in = connection.getInputStream()) {
-                return read(in, limit);
+                byte[] answer = read(in, limit);
+                reusable = true;
+                return answer;
             }
         } finally {
-            connection.disconnect();
+            // Reading to the end hands the connection back for the next request.
+            if (!reusable) connection.disconnect();
         }
     }
 
@@ -160,7 +250,7 @@ final class BackendClient {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         byte[] chunk = new byte[4_096];
         for (int count; (count = in.read(chunk)) != -1; ) {
-            if (out.size() + count > limit) throw new IOException("The backend response was too large.");
+            if (out.size() + count > limit) throw new IOException("The Worker’s answer was too large.");
             out.write(chunk, 0, count);
         }
         return out.toByteArray();

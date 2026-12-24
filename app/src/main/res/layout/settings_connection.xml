@@ -1,0 +1,220 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/connection"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingStart="@dimen/page_margin"
+    android:paddingEnd="@dimen/page_margin"
+    android:paddingBottom="28dp">
+
+    <TextView
+        style="@style/Heading"
+        android:text="Your Worker" />
+
+    <TextView
+        android:id="@+id/connected"
+        style="@style/Soft"
+        android:layout_marginTop="4dp" />
+
+    <RadioGroup
+        android:id="@+id/route"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:orientation="horizontal">
+
+        <RadioButton
+            android:id="@+id/route_existing"
+            android:layout_width="0dp"
+            android:layout_height="48dp"
+            android:layout_marginEnd="8dp"
+            android:layout_weight="1"
+            android:background="@drawable/segment"
+            android:button="@null"
+            android:gravity="center"
+            android:text="I have a Worker"
+            android:textColor="@color/segment_text" />
+
+        <RadioButton
+            android:id="@+id/route_new"
+            android:layout_width="0dp"
+            android:layout_height="48dp"
+            android:layout_weight="1"
+            android:background="@drawable/segment"
+            android:button="@null"
+            android:gravity="center"
+            android:text="Set up a new one"
+            android:textColor="@color/segment_text" />
+    </RadioGroup>
+
+    <LinearLayout
+        android:id="@+id/steps"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+
+        <TextView
+            style="@style/Body"
+            android:layout_marginTop="18dp"
+            android:fontFamily="sans-serif-medium"
+            android:text="1. Create it" />
+
+        <TextView
+            style="@style/Soft"
+            android:text="This copies a private app code and opens Cloudflare. Sign in and follow the prompts to deploy a copy." />
+
+        <TextView
+            android:id="@+id/deploy"
+            style="@style/Action"
+            android:layout_marginStart="-12dp"
+            android:text="Copy code and open Cloudflare" />
+
+        <TextView
+            style="@style/Body"
+            android:layout_marginTop="8dp"
+            android:fontFamily="sans-serif-medium"
+            android:text="2. Give it the code" />
+
+        <TextView
+            style="@style/Soft"
+            android:text="When Cloudflare asks for a secret named APP_ACCESS_TOKEN, paste the code. If it doesn’t ask, open the Worker, then Settings, Variables and Secrets, and add it there. Keep the code private." />
+
+        <TextView
+            android:id="@+id/copy_code"
+            style="@style/Action"
+            android:layout_marginStart="-12dp"
+            android:text="Copy the code again" />
+
+        <TextView
+            style="@style/Body"
+            android:layout_marginTop="8dp"
+            android:fontFamily="sans-serif-medium"
+            android:text="3. Connect" />
+
+        <TextView
+            style="@style/Soft"
+            android:text="Copy the Worker’s HTTPS address from Cloudflare, come back here and paste it. The code is already filled in, also if Android closes the app in the meantime." />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/moving"
+        style="@style/Soft"
+        android:layout_marginTop="14dp"
+        android:text="An installed app can’t show its code. If you don’t have yours, copy a new one under “Set up a new one” and put it in your Worker as APP_ACCESS_TOKEN_2. The other app then keeps working." />
+
+    <TextView
+        style="@style/Soft"
+        android:layout_marginTop="16dp"
+        android:layout_marginBottom="4dp"
+        android:labelFor="@+id/address"
+        android:text="Address" />
+
+    <EditText
+        android:id="@+id/address"
+        style="@style/Field"
+        android:hint="https://…workers.dev"
+        android:imeOptions="actionNext"
+        android:importantForAutofill="no"
+        android:inputType="textUri" />
+
+    <TextView
+        style="@style/Soft"
+        android:layout_marginTop="12dp"
+        android:layout_marginBottom="4dp"
+        android:labelFor="@+id/code"
+        android:text="App access code" />
+
+    <EditText
+        android:id="@+id/code"
+        style="@style/Field"
+        android:imeOptions="actionDone"
+        android:importantForAutofill="no"
+        android:inputType="textPassword" />
+
+    <TextView
+        style="@style/Body"
+        android:layout_marginTop="22dp"
+        android:fontFamily="sans-serif-medium"
+        android:text="Writing down what is said" />
+
+    <RadioGroup
+        android:id="@+id/transcriber"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content">
+
+        <RadioButton
+            android:id="@+id/transcriber_openai"
+            style="@style/Choice"
+            android:text="GPT‑Transcribe, paid, needs an OpenAI key" />
+
+        <RadioButton
+            android:id="@+id/transcriber_whisper"
+            style="@style/Choice"
+            android:text="Whisper, from your Cloudflare allowance" />
+    </RadioGroup>
+
+    <TextView
+        style="@style/Body"
+        android:layout_marginTop="14dp"
+        android:fontFamily="sans-serif-medium"
+        android:text="Translating" />
+
+    <RadioGroup
+        android:id="@+id/translator"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content">
+
+        <RadioButton
+            android:id="@+id/translator_gemma"
+            style="@style/Choice"
+            android:text="Gemma 4, from your Cloudflare allowance" />
+
+        <RadioButton
+            android:id="@+id/translator_device"
+            style="@style/Choice"
+            android:text="Google, on this device" />
+
+        <RadioButton
+            android:id="@+id/translator_luna"
+            style="@style/Choice"
+            android:text="Luna, paid for every phrase" />
+
+        <RadioButton
+            android:id="@+id/translator_none"
+            style="@style/Choice"
+            android:text="Don’t translate" />
+    </RadioGroup>
+
+    <TextView
+        style="@style/Soft"
+        android:layout_marginTop="4dp"
+        android:text="Gemma sees up to four earlier lines. If it isn’t available, the device translates instead, which may need a one-time download. The app never switches to Luna by itself." />
+
+    <TextView
+        android:id="@+id/cloudflare_only"
+        style="@style/Action"
+        android:layout_marginStart="-12dp"
+        android:layout_marginTop="4dp"
+        android:text="Use Cloudflare for both" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:gravity="center_vertical">
+
+        <TextView
+            android:id="@+id/connect"
+            style="@style/Primary"
+            android:text="Connect" />
+
+        <TextView
+            android:id="@+id/message"
+            style="@style/Body"
+            android:layout_width="0dp"
+            android:layout_marginStart="16dp"
+            android:layout_weight="1"
+            android:accessibilityLiveRegion="polite" />
+    </LinearLayout>
+</LinearLayout>

@@ -18,23 +18,19 @@
         android:name="app.liveinterpreter.LiveApp"
         android:allowBackup="false"
         android:icon="@drawable/ic_interpreter"
-        android:label="@string/app_name"
+        android:label="${label}"
         android:networkSecurityConfig="@xml/network_security"
-        android:theme="@style/InterpreterTheme">
+        android:theme="@style/Interpreter">
 
         <service
             android:name="app.liveinterpreter.ListeningService"
             android:exported="false"
             android:foregroundServiceType="microphone" />
 
-        <activity
-            android:name="app.liveinterpreter.HistoryActivity"
-            android:configChanges="density|smallestScreenSize|screenSize|uiMode|screenLayout|orientation|navigation|keyboardHidden|keyboard"
-            android:exported="false" />
-
+        <!-- No configChanges: every screen is rebuilt from LiveApp and its saved state, which is
+             what happens after process death too. -->
         <activity
             android:name="app.liveinterpreter.MainActivity"
-            android:configChanges="density|smallestScreenSize|screenSize|uiMode|screenLayout|orientation|navigation|keyboardHidden|keyboard"
             android:exported="true"
             android:launchMode="singleTop">
             <intent-filter>
@@ -42,5 +38,15 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <activity
+            android:name="app.liveinterpreter.HistoryActivity"
+            android:exported="false" />
+        <activity
+            android:name="app.liveinterpreter.SettingsActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name="app.liveinterpreter.ShowActivity"
+            android:exported="false" />
     </application>
 </manifest>

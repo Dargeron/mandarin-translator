@@ -10,10 +10,20 @@ import com.google.mlkit.nl.translate.TranslatorOptions;
 import java.util.concurrent.TimeUnit;
 
 /** On-device translation with ML Kit. Needs a language pack that downloads once. */
-final class LocalTranslation {
-    private final Translator toEnglish = client(TranslateLanguage.CHINESE, TranslateLanguage.ENGLISH);
-    private final Translator toChinese = client(TranslateLanguage.ENGLISH, TranslateLanguage.CHINESE);
+class LocalTranslation {
+    private final Translator toEnglish;
+    private final Translator toChinese;
     private Task<Void> download;
+
+    LocalTranslation() {
+        this(client(TranslateLanguage.CHINESE, TranslateLanguage.ENGLISH),
+                client(TranslateLanguage.ENGLISH, TranslateLanguage.CHINESE));
+    }
+
+    LocalTranslation(Translator toEnglish, Translator toChinese) {
+        this.toEnglish = toEnglish;
+        this.toChinese = toChinese;
+    }
 
     private static Translator client(String source, String target) {
         return Translation.getClient(new TranslatorOptions.Builder()
@@ -38,10 +48,5 @@ final class LocalTranslation {
         String result = Tasks.await(translator.translate(text), 12, TimeUnit.SECONDS).trim();
         if (result.isEmpty()) throw new IllegalStateException();
         return result;
-    }
-
-    void close() {
-        toEnglish.close();
-        toChinese.close();
     }
 }

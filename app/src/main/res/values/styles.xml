@@ -1,17 +1,141 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="InterpreterTheme" parent="@android:style/Theme.Material.NoActionBar">
-        <item name="android:colorBackground">#1a2623</item>
-        <item name="android:windowBackground">#111918</item>
-        <item name="android:fontFamily">sans</item>
-        <item name="android:colorAccent">#b3edcf</item>
-        <item name="android:windowLightStatusBar">false</item>
-        <item name="android:windowLightNavigationBar" tools:targetApi="27" xmlns:tools="http://schemas.android.com/tools">false</item>
+    <!-- Day or night comes from the configuration that Screen sets. -->
+    <style name="Base" parent="@android:style/Theme.Material.Light.NoActionBar" />
+
+    <style name="Interpreter" parent="Base">
+        <item name="android:colorPrimary">@color/paper</item>
+        <item name="android:colorAccent">@color/jade</item>
+        <item name="android:colorBackground">@color/paper</item>
+        <item name="android:windowBackground">@color/paper</item>
+        <item name="android:textColorPrimary">@color/ink</item>
+        <item name="android:textColorSecondary">@color/soft</item>
+        <item name="android:colorControlHighlight">@color/touch</item>
+        <item name="android:colorControlNormal">@color/soft</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">@bool/light_bars</item>
+        <item name="android:alertDialogTheme">@style/Dialog</item>
     </style>
-    <style name="InterpreterLight" parent="@android:style/Theme.Material.Light.NoActionBar">
-        <item name="android:colorBackground">#ffffff</item>
-        <item name="android:windowBackground">#f0f5f2</item>
-        <item name="android:fontFamily">sans</item>
-        <item name="android:colorAccent">#00684f</item>
+
+    <style name="BaseDialog" parent="@android:style/Theme.Material.Light.Dialog.Alert" />
+
+    <style name="Dialog" parent="BaseDialog">
+        <item name="android:colorAccent">@color/jade</item>
+        <item name="android:colorBackground">@color/panel</item>
+        <item name="android:colorBackgroundFloating">@color/panel</item>
+        <item name="android:textColorPrimary">@color/ink</item>
+        <item name="android:textColorSecondary">@color/soft</item>
+        <item name="android:textColorAlertDialogListItem">@color/ink</item>
+        <item name="android:windowMinWidthMinor">80%</item>
+    </style>
+
+    <!-- A tool under or beside the conversation: icon over a word. -->
+    <style name="Tool">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minWidth">64dp</item>
+        <item name="android:minHeight">60dp</item>
+        <item name="android:paddingTop">9dp</item>
+        <item name="android:paddingBottom">7dp</item>
+        <item name="android:paddingStart">4dp</item>
+        <item name="android:paddingEnd">4dp</item>
+        <item name="android:gravity">center_horizontal</item>
+        <item name="android:drawablePadding">3dp</item>
+        <item name="android:drawableTint">@color/ink</item>
+        <item name="android:textColor">@color/ink</item>
+        <item name="android:textSize">12sp</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:background">@drawable/touch_round</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+    </style>
+
+    <!-- A quiet text action, with room for a finger. -->
+    <style name="Action">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:minWidth">48dp</item>
+        <item name="android:paddingStart">12dp</item>
+        <item name="android:paddingEnd">14dp</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:drawablePadding">8dp</item>
+        <item name="android:drawableTint">@color/jade</item>
+        <item name="android:textColor">@color/jade</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:background">@drawable/touch_round</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+    </style>
+
+    <!-- The one main thing to do on a screen. -->
+    <style name="Primary" parent="Action">
+        <item name="android:gravity">center</item>
+        <item name="android:paddingStart">24dp</item>
+        <item name="android:paddingEnd">24dp</item>
+        <item name="android:textColor">@color/on_jade</item>
+        <item name="android:background">@drawable/primary</item>
+    </style>
+
+    <style name="Heading">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:fontFamily">@font/literata_semibold</item>
+        <item name="android:textColor">@color/ink</item>
+        <item name="android:textSize">20sp</item>
+        <item name="android:accessibilityHeading" tools:targetApi="28" xmlns:tools="http://schemas.android.com/tools">true</item>
+    </style>
+
+    <style name="Body">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:textColor">@color/ink</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:lineSpacingMultiplier">1.2</item>
+    </style>
+
+    <style name="Soft" parent="Body">
+        <item name="android:textColor">@color/soft</item>
+        <item name="android:textSize">14sp</item>
+    </style>
+
+    <style name="Field">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">52dp</item>
+        <item name="android:background">@drawable/field</item>
+        <item name="android:paddingStart">14dp</item>
+        <item name="android:paddingEnd">14dp</item>
+        <item name="android:textColor">@color/ink</item>
+        <item name="android:textColorHint">@color/soft</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:singleLine">true</item>
+    </style>
+
+    <style name="Choice">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:paddingStart">10dp</item>
+        <item name="android:textColor">@color/ink</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:buttonTint">@color/jade</item>
+    </style>
+
+    <style name="Toggle">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">52dp</item>
+        <item name="android:textColor">@color/ink</item>
+        <item name="android:textSize">15sp</item>
+    </style>
+
+    <style name="Rule">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">1dp</item>
+        <item name="android:background">@color/line</item>
     </style>
 </resources>

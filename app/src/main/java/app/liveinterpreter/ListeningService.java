@@ -9,19 +9,24 @@ import android.content.Intent;
 import android.content.pm.ServiceInfo;
 import android.graphics.drawable.Icon;
 import android.os.Build;
+import android.os.Handler;
 import android.os.IBinder;
+import android.os.Looper;
 import android.os.PowerManager;
 
-/** Keeps the microphone alive with the screen off. {@link LiveApp} owns the capture itself. */
+/** Keeps the microphone alive with the screen off. {@link Microphone} owns the recording itself. */
 public final class ListeningService extends Service {
     static final String CHANNEL = "live_microphone";
     static final int NOTICE = 143;
     static final String START = "live.start";
     static final String STOP = "live.stop";
+    private static final long LOCK_TIME = 20 * 60_000;
 
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private final Runnable renewal = this::holdLock;
     private LiveApp app;
-    private PowerManager.WakeLock cpu;
-    private boolean owns;
+    private PowerManager.WakeLock lock;
+    private boolean listening;
 
     @Override
     public IBinder onBind(Intent intent) {
@@ -36,43 +41,49 @@ public final class ListeningService extends Service {
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
-        if (intent != null && STOP.equals(intent.getAction())) {
-            if (owns) app.stop(); else stopSelf();
-            return START_NOT_STICKY;
+        String action = intent == null ? null : intent.getAction();
+        if (STOP.equals(action)) {
+            if (listening) app.microphone.stop(); else stopSelf();
+        } else if (!listening) {
+            if (START.equals(action) && app.microphone.awaits(intent.getIntExtra("session", -1))) begin(); else stopSelf(startId);
         }
-        if (owns) return START_NOT_STICKY;
-        if (intent == null || !START.equals(intent.getAction()) || !app.starting
-                || intent.getIntExtra("generation", -1) != app.generation) {
-            stopSelf(startId);
-            return START_NOT_STICKY;
-        }
+        // After process death only the user may open the microphone again.
+        return START_NOT_STICKY;
+    }
+
+    private void begin() {
         try {
             NotificationManager notices = getSystemService(NotificationManager.class);
             notices.createNotificationChannel(new NotificationChannel(
                     CHANNEL, "Live microphone", NotificationManager.IMPORTANCE_LOW));
             if (!notices.areNotificationsEnabled()
                     || notices.getNotificationChannel(CHANNEL).getImportance() == NotificationManager.IMPORTANCE_NONE) {
-                throw new IllegalStateException("Recording notification disabled");
+                // A microphone that nobody can see running isn't acceptable.
+                throw new IllegalStateException("Notifications are off");
             }
-            Notification notice = notification();
             if (Build.VERSION.SDK_INT >= 30) {
-                startForeground(NOTICE, notice, ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE);
+                startForeground(NOTICE, notification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE);
             } else {
-                startForeground(NOTICE, notice);
+                startForeground(NOTICE, notification());
             }
-            cpu = getSystemService(PowerManager.class)
-                    .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "LiveInterpreter:Listening");
-            cpu.setReferenceCounted(false);
-            cpu.acquire();
-            owns = true;
-            app.serviceFinished = this::finish;
-            app.beginCapture();
-            app.changed();
         } catch (RuntimeException e) {
             finish();
-            app.startupFailed();
+            app.microphone.serviceFailed();
+            return;
         }
-        return START_NOT_STICKY;
+        listening = true;
+        lock = getSystemService(PowerManager.class)
+                .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "LiveInterpreter:Listening");
+        lock.setReferenceCounted(false);
+        holdLock();
+        app.microphone.serviceReady(this);
+    }
+
+    /** The lock times out by itself if this service ever dies without releasing it. */
+    private void holdLock() {
+        if (!listening) return;
+        lock.acquire(LOCK_TIME);
+        main.postDelayed(renewal, LOCK_TIME / 2);
     }
 
     private Notification notification() {
@@ -85,10 +96,12 @@ public final class ListeningService extends Service {
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         Notification.Builder builder = new Notification.Builder(this, CHANNEL)
                 .setSmallIcon(R.drawable.ic_mic)
-                .setContentTitle("Live Interpreter is listening")
-                .setContentText("Microphone on · Tap to return to the conversation")
+                .setColor(getColor(R.color.jade))
+                .setContentTitle("Listening")
+                .setContentText("The microphone is on. Tap to open the conversation.")
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)
+                .setUsesChronometer(true)
                 .setContentIntent(open)
                 .setVisibility(Notification.VISIBILITY_PUBLIC)
                 .addAction(new Notification.Action.Builder((Icon) null, "Stop", stop).build());
@@ -99,28 +112,28 @@ public final class ListeningService extends Service {
     }
 
     private void release() {
-        if (cpu != null && cpu.isHeld()) cpu.release();
-        cpu = null;
-        if (owns) app.serviceFinished = null;
-        owns = false;
+        listening = false;
+        main.removeCallbacks(renewal);
+        if (lock != null && lock.isHeld()) lock.release();
         stopForeground(STOP_FOREGROUND_REMOVE);
     }
 
-    private void finish() {
+    void finish() {
         release();
         stopSelf();
     }
 
     @Override
     public void onTaskRemoved(Intent rootIntent) {
-        if (owns) app.stop(); else stopSelf();
+        // Swiping the app away means stop.
+        if (listening) app.microphone.stop(); else stopSelf();
     }
 
     @Override
     public void onDestroy() {
-        boolean owned = owns;
+        boolean interrupted = listening;
         release();
-        if (owned && app.inService) app.stop();
+        if (interrupted) app.microphone.serviceLost();
         super.onDestroy();
     }
 }

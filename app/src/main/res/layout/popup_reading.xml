@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:padding="18dp">
+
+    <TextView
+        style="@style/Soft"
+        android:text="Text size" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical">
+
+        <TextView
+            android:id="@+id/smaller"
+            style="@style/Action"
+            android:contentDescription="Smaller text"
+            android:fontFamily="@font/literata"
+            android:gravity="center"
+            android:paddingStart="0dp"
+            android:paddingEnd="0dp"
+            android:text="A"
+            android:textSize="17sp" />
+
+        <SeekBar
+            android:id="@+id/size"
+            android:layout_width="0dp"
+            android:layout_height="48dp"
+            android:layout_weight="1"
+            android:contentDescription="Text size" />
+
+        <TextView
+            android:id="@+id/larger"
+            style="@style/Action"
+            android:contentDescription="Larger text"
+            android:fontFamily="@font/literata"
+            android:gravity="center"
+            android:paddingStart="0dp"
+            android:paddingEnd="0dp"
+            android:text="A"
+            android:textSize="28sp" />
+    </LinearLayout>
+
+    <TextView
+        style="@style/Soft"
+        android:layout_marginTop="10dp"
+        android:layout_marginBottom="8dp"
+        android:text="Layout" />
+
+    <RadioGroup
+        android:id="@+id/layouts"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content">
+
+        <RadioButton
+            android:id="@+id/layout_automatic"
+            style="@style/Choice"
+            android:text="Automatic" />
+
+        <RadioButton
+            android:id="@+id/layout_side"
+            style="@style/Choice"
+            android:text="Side by side" />
+
+        <RadioButton
+            android:id="@+id/layout_stacked"
+            style="@style/Choice"
+            android:text="One under the other" />
+
+        <RadioButton
+            android:id="@+id/layout_across"
+            style="@style/Choice"
+            android:text="Across the table" />
+    </RadioGroup>
+
+    <TextView
+        style="@style/Soft"
+        android:paddingStart="42dp"
+        android:text="The upper half shows the newest Chinese, turned to face the person opposite." />
+</LinearLayout>
