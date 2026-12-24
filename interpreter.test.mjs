@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createInterpreter } from "./interpreter.mjs";
+import { base64, createInterpreter } from "./interpreter.mjs";
 
 const token = "test-access-code-abcdef0123456789";
 const env = { APP_ACCESS_TOKEN: token, OPENAI_API_KEY: "test-key" };
@@ -219,4 +219,61 @@ test("Whisper defaults to auto and uses Mandarin only for an explicit recovery r
   assert.equal((await successfulJson(await h(request("/transcribe-whisper?language=zh",wav())))).transcript,"明天见。");
   assert.equal((await h(request("/transcribe-whisper?language=ru",wav()))).status,400);
   assert.deepEqual(calls,[undefined,"zh"]);
+});
+
+test("a second access code works next to the first, and nothing else does", async () => {
+  const second = "second-access-code-9876543210";
+  const handler = createInterpreter({ ...env, APP_ACCESS_TOKEN_2: second });
+  assert.equal((await handler(request("/health"))).status, 200);
+  assert.equal((await handler(request("/health", undefined, `Bearer ${second}`))).status, 200);
+  assert.equal((await handler(request("/health", undefined, "Bearer undefined"))).status, 401);
+  assert.equal((await handler(request("/health", undefined, "Bearer "))).status, 401);
+  const unusable = createInterpreter({ ...env, APP_ACCESS_TOKEN_2: "short" });
+  assert.equal((await unusable(request("/health", undefined, "Bearer short"))).status, 401);
+});
+
+test("a used-up allowance and a withdrawn model are told apart from a passing failure", async () => {
+  const cases = [
+    ["4006: you have used up your daily free allocation of 10,000 neurons", 429, /allowance/],
+    ["5028: This model has been deprecated", 501, /Update your Worker/],
+    ["Internal error", 503, /at the moment/],
+  ];
+  for (const [message, status, text] of cases) {
+    const handler = createInterpreter({ ...env, AI: { async run() { throw new Error(message); } } });
+    const response = await handler(request("/translate-gemma", JSON.stringify({ sourceLanguage: "zh", transcript: "你好" })));
+    assert.equal(response.status, status);
+    assert.match((await response.json()).error, text);
+  }
+});
+
+test("Gemma's repeated context is dropped and long lines get room", async () => {
+  const limits = [];
+  const handler = createInterpreter({ ...env, AI: { async run(model, payload) {
+    limits.push(payload.max_completion_tokens);
+    return { response: "Earlier line.\n\nSee you tomorrow." };
+  } } });
+  const ask = (transcript) => handler(request("/translate-gemma",
+    JSON.stringify({ sourceLanguage: "zh", transcript, previous: ["早些时候"] })));
+  assert.equal((await successfulJson(await ask("明天见。"))).translation, "See you tomorrow.");
+  await ask("长".repeat(900));
+  assert.ok(limits[0] < 300 && limits[1] > 1000);
+});
+
+test("Whisper reports a language that is neither Mandarin nor English, and can be told which to use", async () => {
+  const languages = [];
+  const handler = createInterpreter({ ...env, AI: { async run(model, payload) {
+    languages.push(payload.language);
+    return { text: "Xin chào", transcription_info: { language: payload.language ?? "vi" } };
+  } } });
+  assert.deepEqual(await successfulJson(await handler(request("/transcribe-whisper", wav()))),
+    { transcript: "Xin chào", hint: "", detected: "vi" });
+  assert.equal((await successfulJson(await handler(request("/transcribe-whisper?language=en", wav())))).hint, "en");
+  assert.deepEqual(languages, [undefined, "en"]);
+});
+
+test("base64 agrees with Node at every length", () => {
+  const bytes = new Uint8Array(1001).map((_, i) => i * 31 + (i >> 3));
+  for (const length of [0, 1, 2, 3, 4, 5, 6, 1000, 1001]) {
+    assert.equal(base64(bytes.subarray(0, length)), Buffer.from(bytes.subarray(0, length)).toString("base64"));
+  }
 });
