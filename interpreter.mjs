@@ -251,6 +251,19 @@ async function transcribeWithWhisper(ai, wav, language) {
   return json({ transcript, hint, ...(foreign ? { detected } : {}) });
 }
 
+/**
+ * Drops lines at the start of the output that repeat a line of context, and joins the rest. A long
+ * translation may come back on several lines, so nothing else is dropped: an extra sentence is
+ * easier to notice than a missing one.
+ */
+export function withoutContext(output, previous) {
+  const bare = (text) => text.toLowerCase().replace(/[\s\p{P}]+/gu, "");
+  const context = new Set(previous.map(bare));
+  const lines = output.split(/\s*\n\s*/).filter(Boolean);
+  while (lines.length > 1 && context.has(bare(lines[0]))) lines.shift();
+  return lines.join(" ");
+}
+
 async function translateGemma(ai, input, previous) {
   if (!ai) throw new RequestError(503, "This Worker needs a Workers AI binding.");
   const sourceLanguage = input.sourceLanguage;
@@ -276,8 +289,7 @@ async function translateGemma(ai, input, previous) {
       !value.trim() || value.length > 6000 || /<think>|<\|channel>thought/i.test(value)) {
     throw new RequestError(502, "Gemma didn’t return a complete translation.");
   }
-  // One line went in. If several come out, the model repeated the earlier ones first.
-  const translation = value.trim().split(/\n+/).pop().trim();
+  const translation = withoutContext(value.trim(), previous);
   const body = { sourceLanguage, translation };
   const usage = result?.usage;
   if (Number.isSafeInteger(usage?.prompt_tokens) && Number.isSafeInteger(usage?.completion_tokens)) {

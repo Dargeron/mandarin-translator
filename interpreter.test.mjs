@@ -246,17 +246,29 @@ test("a used-up allowance and a withdrawn model are told apart from a passing fa
   }
 });
 
-test("Gemma's repeated context is dropped and long lines get room", async () => {
+test("context that Gemma repeats is dropped, a translation on several lines is kept whole", async () => {
   const limits = [];
+  let output;
   const handler = createInterpreter({ ...env, AI: { async run(model, payload) {
     limits.push(payload.max_completion_tokens);
-    return { response: "Earlier line.\n\nSee you tomorrow." };
+    return { response: output };
   } } });
-  const ask = (transcript) => handler(request("/translate-gemma",
-    JSON.stringify({ sourceLanguage: "zh", transcript, previous: ["早些时候"] })));
-  assert.equal((await successfulJson(await ask("明天见。"))).translation, "See you tomorrow.");
-  await ask("长".repeat(900));
-  assert.ok(limits[0] < 300 && limits[1] > 1000);
+  const ask = async (transcript, previous) => (await successfulJson(await handler(request("/translate-gemma",
+    JSON.stringify({ sourceLanguage: "zh", transcript, previous }))))).translation;
+
+  output = "早些时候见过。\n你好，王老师！\n\nSee you tomorrow.";
+  assert.equal(await ask("明天见。", ["早些时候见过。", "你好，王老师"]), "See you tomorrow.");
+
+  // Two lines of context and three lines of output, but none of them repeats anything.
+  output = "First we take the bus.\nThen we walk for ten minutes.\n\nAfter that, we’re there.";
+  assert.equal(await ask("先坐公交车，再走十分钟，就到了。", ["你好", "怎么去？"]),
+    "First we take the bus. Then we walk for ten minutes. After that, we’re there.");
+  // A line that is said twice is still an answer.
+  output = "OK";
+  assert.equal(await ask("好", ["OK"]), "OK");
+
+  await ask("长".repeat(900), []);
+  assert.ok(limits[0] < 300 && limits.at(-1) > 1000);
 });
 
 test("Whisper reports a language that is neither Mandarin nor English, and can be told which to use", async () => {
