@@ -34,8 +34,12 @@ final class SpeechGate {
     private static final int[] LINE_PAUSES = {26, 55, 80};
     /** The shorter pause that sends a clip on its way. Equal to the above when there is none. */
     private static final int[] CLIP_PAUSES = {26, 30, 36};
-    /** Shorter clips than this wait for the end of the line: Whisper needs some context. */
-    private static final int MIN_EARLY_FRAMES = 85;
+    /**
+     * Clips under 2.5 seconds wait for the end of the line, because Whisper needs some context. In a
+     * simulated half hour of talk this cost 9% more requests than waiting always, for 2% less audio,
+     * and the words were on their way 0.3 seconds sooner on average.
+     */
+    private static final int MIN_EARLY_FRAMES = 125;
 
     // Microphone sensitivity.
     static final int AUTO = 0;

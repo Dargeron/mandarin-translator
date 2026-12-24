@@ -73,14 +73,14 @@ public final class SpeechGateTest {
     public void aPauseWithinALineSplitsClipsButNotTheLine() {
         SpeechGate gate = gate(SpeechGate.CONVERSATION);
         noise(gate, 50, 15);
-        talk(gate, 120, 3_000);
+        talk(gate, 130, 3_000);
         noise(gate, 40, 15);
-        talk(gate, 100, 3_000);
+        talk(gate, 130, 3_000);
         noise(gate, 80, 15);
         assertEquals(events.toString(), 3, events.size());
         assertTrue(events.get(0).endsWith("more"));
         assertTrue(events.get(1).endsWith("more"));
-        assertTrue(events.get(2).endsWith("end"));
+        assertTrue("one line", events.get(2).endsWith("end"));
     }
 
     @Test
