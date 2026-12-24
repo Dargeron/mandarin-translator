@@ -101,6 +101,7 @@ public final class ConversationTest {
 
     @Test
     public void clipsOfOnePhraseBecomeOneLine() throws Exception {
+        app.microphone.start(false);
         say("我本来想", true);
         await(() -> app.conversation.lines.size() == 1);
         assertEquals("the words are there before the line is over", Line.State.OPEN, app.conversation.lines.get(0).state);
@@ -110,6 +111,7 @@ public final class ConversationTest {
         say("OK.", false);
         settle();
         assertEquals(List.of("我本来想约大家。|<我本来想约大家。>", "OK.|<OK.>"), texts());
+        app.microphone.stop();
     }
 
     @Test
@@ -118,11 +120,13 @@ public final class ConversationTest {
         assertEquals("你好吗？", Conversation.unfinished("你好吗？"));
         assertEquals("I was going to", Conversation.unfinished("I was going to..."));
         assertEquals("I agree.", Conversation.unfinished("I agree."));
+        app.microphone.start(false);
         say("我本来想。", true);
         say("明天去。", true);
         app.conversation.lineEnded();
         settle();
         assertEquals(List.of("我本来想，明天去。|<我本来想，明天去。>"), texts());
+        app.microphone.stop();
     }
 
     @Test
@@ -163,7 +167,7 @@ public final class ConversationTest {
 
     @Test
     public void aRefusedCodeIsReportedOnce() {
-        worker.answers.put("/transcribe-whisper", (query, body) -> "401 Check the app access code in Settings.");
+        worker.answers.put("/transcribe-whisper", (query, body) -> "403 Check the app access code in Settings.");
         say("一", false);
         say("二", false);
         settle();
@@ -284,6 +288,7 @@ public final class ConversationTest {
 
     @Test
     public void connectionsAreReused() throws Exception {
+        worker.answers.put("/transcribe-whisper", (query, body) -> "{\"transcript\":\"好\"}");
         for (int i = 0; i < 20; i++) client.transcribe(new byte[100_000]);
         assertEquals(20, worker.requests.get());
         assertEquals("one connection for all", 1, worker.connections.size());

@@ -45,6 +45,8 @@ public final class MainActivity extends Screen {
     private boolean following = true;
     private boolean userScrolls;
     private int linesWhenLeft;
+    private int placeToReturn = -1;
+    private int offsetToReturn;
     private boolean startWhenResumed;
     private final Sample sample = new Sample();
 
@@ -92,8 +94,11 @@ public final class MainActivity extends Screen {
         findViewById(R.id.sample).setOnClickListener(v -> sample.play());
         list.addOnLayoutChangeListener((v, l, t, r, b, oldL, oldT, oldR, oldB) -> {
             // Which layout fits depends on the width that is really there.
-            if (r - l != oldR - oldL) list.post(this::restyle);
-            else if (b - t != oldB - oldT && following) list.post(lines::notifyDataSetChanged);
+            if (r - l != oldR - oldL) main.post(() -> {
+                restyle();
+                returnToPlace();
+            });
+            else if (b - t != oldB - oldT && following) main.post(lines::notifyDataSetChanged);
         });
         list.setOnScrollListener(new AbsListView.OnScrollListener() {
             @Override
@@ -116,10 +121,17 @@ public final class MainActivity extends Screen {
         setFollowing(following);
         restyle();
         if (state != null && !following) {
-            int position = state.getInt("position");
-            int offset = state.getInt("offset");
-            list.post(() -> list.setSelectionFromTop(position, offset));
+            placeToReturn = state.getInt("position");
+            offsetToReturn = state.getInt("offset");
         }
+    }
+
+    /** Scrolls to where the user was before the screen was rebuilt, once the rows have their size. */
+    private void returnToPlace() {
+        if (placeToReturn < 0) return;
+        int position = placeToReturn;
+        placeToReturn = -1;
+        main.post(() -> list.setSelectionFromTop(position, offsetToReturn));
     }
 
     @Override

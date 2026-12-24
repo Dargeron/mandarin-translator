@@ -71,6 +71,8 @@ final class SpeechGate {
     private int quiet;
     private double loudest;
     private double quietest;
+    /** Frames that loudest and quietest are about. */
+    private int judged;
     /** The last clip was sent early, so the line is still open. Counts the pause in frames. */
     private boolean lineOpen;
     private int linePauseSoFar;
@@ -192,6 +194,7 @@ final class SpeechGate {
         leading.clear();
         voiced = openedSoft ? weakAttack : attack;
         quiet = 0;
+        judged = 0;
         linePauseSoFar = 0;
     }
 
@@ -202,6 +205,7 @@ final class SpeechGate {
             quietest = Math.min(quietest, rms);
             loudest = Math.max(loudest, rms);
             voiced++;
+            judged++;
             quiet = 0;
         } else {
             quiet++;
@@ -230,7 +234,7 @@ final class SpeechGate {
             resetPhrase();
             return;
         }
-        if (!openedSoft && frames >= STEADY_FRAMES && quiet == 0 && loudest < STEADY_RATIO * quietest) {
+        if (!openedSoft && judged >= STEADY_FRAMES && quiet == 0 && loudest < STEADY_RATIO * quietest) {
             // Without this, an air conditioner would be recorded and uploaded without end.
             noiseFloor = Math.max(noiseFloor, quietest);
             resetPhrase();
@@ -263,6 +267,7 @@ final class SpeechGate {
         voiced = Math.max(0, (pcm.length - cut) / FRAME_BYTES - quiet);
         loudest = lastRms;
         quietest = lastRms;
+        judged = 0;
     }
 
     private void sendEarly() {

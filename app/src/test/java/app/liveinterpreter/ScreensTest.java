@@ -53,6 +53,18 @@ public final class ScreensTest {
         for (int i = 0; i < 5; i++) shadowOf(Looper.getMainLooper()).idle();
     }
 
+    /** Robolectric doesn't size a window that it recreated. */
+    private static void layOut(android.app.Activity activity, int width, int height) {
+        idle();
+        View window = activity.getWindow().getDecorView();
+        for (int i = 0; i < 4; i++) {
+            window.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY));
+            window.layout(0, 0, width, height);
+            idle();
+        }
+    }
+
     @Test
     public void rotationKeepsThePlaceAndTheSession() {
         ActivityController<MainActivity> main = Robolectric.buildActivity(MainActivity.class).setup();
@@ -75,14 +87,14 @@ public final class ScreensTest {
 
         RuntimeEnvironment.setQualifiers(Shots.PORT);
         main.configurationChange(app.getResources().getConfiguration());
-        idle();
+        layOut(main.get(), 1200, 1920);
         ListView turned = main.get().findViewById(R.id.lines);
         assertTrue(turned != list);
         assertEquals(place, turned.getFirstVisiblePosition());
         assertTrue("still listening", app.microphone.recording());
 
         main.get().findViewById(R.id.latest).performClick();
-        idle();
+        layOut(main.get(), 1200, 1920);
         assertEquals(59, turned.getLastVisiblePosition());
         assertEquals(View.GONE, main.get().findViewById(R.id.latest).getVisibility());
 
@@ -103,10 +115,11 @@ public final class ScreensTest {
         System.out.printf("pinyin switched on %d visible lines in %.0f ms%n", list.getChildCount(), (System.nanoTime() - start) / 1e6);
         assertEquals(0, annotated(list));
         main.recreate();
-        idle();
+        layOut(main.get(), 1920, 1200);
+        assertTrue(((ListView) main.get().findViewById(R.id.lines)).getChildCount() > 0);
         assertEquals(0, annotated(main.get().findViewById(R.id.lines)));
         main.get().findViewById(R.id.pinyin).performClick();
-        idle();
+        layOut(main.get(), 1920, 1200);
         list = main.get().findViewById(R.id.lines);
         assertEquals(list.getChildCount(), annotated(list));
     }
