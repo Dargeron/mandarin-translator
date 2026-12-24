@@ -13,4 +13,4 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = 'LiveInterpreter'
-include ':app'
+include ':app', ':pinyin'
