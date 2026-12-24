@@ -5,11 +5,15 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
+import java.net.SocketTimeoutException;
 import java.net.URI;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
+import java.security.cert.CertificateException;
 import java.util.List;
+import java.util.Locale;
+import javax.net.ssl.SSLPeerUnverifiedException;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -134,12 +138,15 @@ final class BackendClient {
                         || e.status == 429 && !e.allowanceUsedUp();
                 if (!passing || refusals == SERVER_PAUSES.length) throw e;
                 pause = SERVER_PAUSES[refusals++];
-            } catch (javax.net.ssl.SSLPeerUnverifiedException | javax.net.ssl.SSLHandshakeException e) {
-                throw e;
-            } catch (java.net.SocketTimeoutException e) {
-                if (timeouts++ == 1) throw e;
-                pause = 0;
             } catch (IOException e) {
+                if (untrusted(e)) throw e;
+                boolean slowAnswer = e instanceof SocketTimeoutException
+                        && !String.valueOf(e.getMessage()).toLowerCase(Locale.ROOT).contains("connect");
+                if (slowAnswer) {
+                    if (timeouts++ == 1) throw e;
+                    if (watch.cancelled()) throw e;
+                    continue;
+                }
                 // An idle connection that the network dropped fails once and works at once after that.
                 pause = breaks == 0 ? 0 : OFFLINE_PAUSES[Math.min(breaks - 1, OFFLINE_PAUSES.length - 1)];
                 breaks++;
@@ -154,6 +161,14 @@ final class BackendClient {
             }
             if (watch.cancelled()) throw new IOException("Cancelled");
         }
+    }
+
+    /** A bad certificate stays bad. A handshake that merely broke off is worth another try. */
+    private static boolean untrusted(Throwable e) {
+        for (Throwable cause = e; cause != null; cause = cause.getCause()) {
+            if (cause instanceof CertificateException || cause instanceof SSLPeerUnverifiedException) return true;
+        }
+        return false;
     }
 
     JSONObject transcribe(byte[] wav) throws IOException, JSONException {

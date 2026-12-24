@@ -120,6 +120,11 @@ final class LinesAdapter extends BaseAdapter implements LineView.Actions {
     }
 
     @Override
+    public boolean canTranslate() {
+        return !style.history && screen.app.backend != null;
+    }
+
+    @Override
     public boolean canRefine() {
         return !style.history && screen.app.backend != null && screen.app.backend.supportsOpenAI;
     }

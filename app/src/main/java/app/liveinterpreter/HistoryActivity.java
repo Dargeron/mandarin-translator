@@ -108,6 +108,7 @@ public final class HistoryActivity extends Screen {
     private void restyle() {
         boolean on = app.prefs.pinyin();
         pinyin.setCompoundDrawablesWithIntrinsicBounds(null, new PinyinIcon(this, on), null, null);
+        pinyin.setSelected(on);
         pinyin.setContentDescription(on ? "Pinyin, on" : "Pinyin, off");
         lines.restyle();
     }

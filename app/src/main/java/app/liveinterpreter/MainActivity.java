@@ -116,7 +116,6 @@ public final class MainActivity extends Screen {
             following = state.getBoolean("following", true);
             linesWhenLeft = state.getInt("linesWhenLeft");
             lines.open(state.getInt("open", -1));
-            startWhenResumed = state.getBoolean("startWhenResumed");
         }
         setFollowing(following);
         restyle();
@@ -140,7 +139,6 @@ public final class MainActivity extends Screen {
         state.putBoolean("following", following);
         state.putInt("linesWhenLeft", linesWhenLeft);
         state.putInt("open", lines.openPosition());
-        state.putBoolean("startWhenResumed", startWhenResumed);
         state.putInt("position", list.getFirstVisiblePosition());
         state.putInt("offset", list.getChildCount() == 0 ? 0 : list.getChildAt(0).getTop() - list.getPaddingTop());
     }

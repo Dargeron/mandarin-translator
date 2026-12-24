@@ -37,6 +37,9 @@ final class LineView extends LinearLayout {
 
         void refine(Line line);
 
+        /** Whether a line without a translation can still get one. */
+        boolean canTranslate();
+
         /** Whether OpenAI can be asked for a better translation. */
         boolean canRefine();
     }
@@ -160,7 +163,7 @@ final class LineView extends LinearLayout {
         action(R.id.speak, !line.chinese().isEmpty(), () -> actions.speak(line));
         action(R.id.large, true, () -> actions.show(line));
         action(R.id.copy, true, () -> actions.copy(line));
-        action(R.id.translate, !line.translated() && !line.source.isEmpty() && line.state == Line.State.DONE && !line.example,
+        action(R.id.translate, actions.canTranslate() && !line.translated() && !line.source.isEmpty() && line.state == Line.State.DONE && !line.example,
                 () -> actions.translate(line));
         action(R.id.refine, actions.canRefine() && !line.luna && line.state == Line.State.DONE && !line.example,
                 () -> actions.refine(line));

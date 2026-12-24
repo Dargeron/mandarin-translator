@@ -138,10 +138,11 @@ final class Microphone {
 
     /** Ends the recording. Clips that are already recorded are still translated. */
     void stop() {
+        // At once: swiping the app away may end the process before the recording has finished.
+        app.prefs.put("listening", false);
         if (starting) {
             starting = false;
             background = false;
-            app.prefs.put("listening", false);
         }
         if (capture != null && !stopping) {
             stopping = true;
