@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="InterpreterTheme" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:colorBackground">#1a2623</item>
+        <item name="android:windowBackground">#111918</item>
+        <item name="android:fontFamily">sans</item>
+        <item name="android:colorAccent">#b3edcf</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar" tools:targetApi="27" xmlns:tools="http://schemas.android.com/tools">false</item>
+    </style>
+    <style name="InterpreterLight" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:colorBackground">#ffffff</item>
+        <item name="android:windowBackground">#f0f5f2</item>
+        <item name="android:fontFamily">sans</item>
+        <item name="android:colorAccent">#00684f</item>
+    </style>
+</resources>
