@@ -165,6 +165,7 @@ WORDS = {k: v for k, v in (line.split(" ", 1) for line in """
 出来 chu1 lai5
 先生 xian1 sheng5
 看来 kan4 lai2
+记住 ji4 zhu4
 """.strip().splitlines())}
 
 # Frequent spoken strings that are missing from the dictionaries or that lose to a wrong cut.

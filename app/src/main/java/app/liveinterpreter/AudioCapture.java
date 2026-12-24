@@ -1,5 +1,6 @@
 package app.liveinterpreter;
 
+import android.annotation.SuppressLint;
 import android.media.AudioFormat;
 import android.media.AudioRecord;
 import android.media.MediaRecorder;
@@ -79,6 +80,7 @@ final class AudioCapture {
         });
     }
 
+    @SuppressLint("MissingPermission") // The activity asks first, and a SecurityException is caught below.
     private void record() {
         long gateEpoch = epoch;
         SpeechGate gate = makeGate(gateEpoch);

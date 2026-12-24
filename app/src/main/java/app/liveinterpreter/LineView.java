@@ -87,7 +87,6 @@ final class LineView extends LinearLayout {
     private TextView text(Typeface face) {
         TextView view = new TextView(getContext());
         view.setTypeface(face);
-        view.setBreakStrategy(Layout.BREAK_STRATEGY_SIMPLE);
         view.setHyphenationFrequency(Layout.HYPHENATION_FREQUENCY_NONE);
         return view;
     }

@@ -1,4 +1,5 @@
 # A second set, written after the rules were first tuned on spoken.tsv, to see how they carry over.
+# On its first run 972 of 983 syllables were right (98.88%), and 113 of 122 sentences. Then it was used for tuning too.
 # Same conventions as spoken.tsv.
 你这孩子怎么又长胖了？	nǐ zhè hái zi zěn me yòu zhǎng pàng le
 排队的人排了很长，我等了半个小时。	pái duì de rén pái le hěn cháng wǒ děng le bàn ge/gè xiǎo shí

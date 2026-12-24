@@ -268,11 +268,15 @@ final class Reader {
                 if (is(p, "不 得") && kind(p - 1) == VERB && !is(p - 1, "是 有 要 可以")) read(w, "liǎo");
                 break;
             case '为':
-                if (in(last(p), "称作视变分改评命名选化列认译成被所颇极最更较") || before(w, "以 选 当选 称 叫 视 认 封 拜")) read(w, "wéi");
+                if (in(last(p), "称作视变分改评命名选化列认译成被所颇极最更较") || before(w, "以 选 当选 称 叫 视 认 封 拜")
+                        || is(n, "人") && !is(n + 1, "民 们 家") && kind(p) != VERB) read(w, "wéi");
                 break;
             case '只':
                 if (kind(n) == VERB && in(last(p), "这那")) break;
                 if (kind(p) == DIGITS || in(last(p), NUMERALS) || in(last(p), "这那哪每整")) read(w, "zhī");
+                break;
+            case '落':
+                if (before(w, "把 忘 忘了") && is(n, "在 家里 下 车上")) read(w, "là");
                 break;
             case '种':
                 if (in(last(p), NUMERALS) || kind(p) == DIGITS || in(last(p), POINTERS) || is(p, "多 种")) break;
@@ -285,7 +289,7 @@ final class Reader {
                 if (before(w, "被") || is(n, "走 动 到 离")  && kind(n + 1) != ADJECTIVE && kind(n + 1) != ADVERB && !after(w, "度音声")) read(w, "diào");
                 break;
             case '重':
-                if (kind(n) == VERB && !is(n, "是 有 要") && !DEGREE.contains(form(p))) read(w, "chóng");
+                if (!closes(n) && kind(n) == VERB && !is(n, "是 有 要") && !is(p, "多") && !DEGREE.contains(form(p))) read(w, "chóng");
                 break;
             case '行':
                 if (in(last(p), "这那哪各") && !closes(n) && !is(n, "不") || counts(p) && !closes(p)) read(w, "háng");
@@ -476,7 +480,7 @@ final class Reader {
                     else if (next == 4) syllables[i] = lexicon.syllable("bú");
                 } else if (text[i] == '一' && syllables[i] == yi1) {
                     boolean closing = i == ends[w] - 1 && ends[w] - starts[w] > 1;
-                    if (closing || next == 0 || counting(i)) continue;
+                    if (closing || next == 0 || counting(i, i > starts[w] || ends[w] - starts[w] == 1)) continue;
                     if (i > 0 && i + 1 < text.length && text[i - 1] == text[i + 1] && kinds[w] != BREAK && single(i - 1) && single(i + 1)) {
                         syllables[i] = lexicon.syllable("yi"); // 看一看
                     } else if (next == 4 || text[i + 1] == '个') {
@@ -518,8 +522,9 @@ final class Reader {
     }
 
     /** 一 as a number, a date or an ordinal keeps its first tone. */
-    private boolean counting(int at) {
-        char before = at == 0 ? 0 : text[at - 1];
+    private boolean counting(int at, boolean related) {
+        // In 下周一起去, the 一 belongs to 一起 and not to 周一.
+        char before = at == 0 || !related ? 0 : text[at - 1];
         char next = text[at + 1];
         if (before == '从' && in(next, "数到开")) return true;
         if (in(before, "第初期周拜零〇一二三四五六七八九十")) return true;

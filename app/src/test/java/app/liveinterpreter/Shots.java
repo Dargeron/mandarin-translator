@@ -343,6 +343,16 @@ public class Shots {
     }
 
     @Test
+    public void settingsEnd() throws Exception {
+        start(LAND, true);
+        connect();
+        SettingsActivity activity = open(SettingsActivity.class);
+        ((android.widget.ScrollView) activity.findViewById(R.id.scroll_preferences)).scrollTo(0, 100_000);
+        ((android.widget.ScrollView) activity.findViewById(R.id.scroll)).scrollTo(0, 100_000);
+        save("settings-end-landscape-dark", null);
+    }
+
+    @Test
     public void settingsNew() throws Exception {
         start(PORT, true);
         SettingsActivity activity = open(SettingsActivity.class);

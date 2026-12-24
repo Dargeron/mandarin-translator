@@ -38,6 +38,19 @@ public final class SpokenTest {
         assertTrue("unseen speech: " + score.percent(), score.percent() >= 97.0);
     }
 
+    @Test
+    public void freshSpeech() throws IOException {
+        Score score = score("/fresh.tsv");
+        assertTrue("fresh speech: " + score.percent(), score.percent() >= 97.0);
+    }
+
+    /** Never used for tuning. This is the number to quote. */
+    @Test
+    public void heldOutSpeech() throws IOException {
+        Score score = score("/heldout.tsv");
+        assertTrue("held-out speech: " + score.percent(), score.percent() >= 96.0);
+    }
+
     private static final class Score {
         int right;
         int total;

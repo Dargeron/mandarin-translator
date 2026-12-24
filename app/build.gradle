@@ -46,6 +46,9 @@ android {
 
     buildFeatures { buildConfig true }
 
+    // The app is in English only, and stays on target 34 on purpose.
+    lint { disable 'HardcodedText', 'OldTargetApi' }
+
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
