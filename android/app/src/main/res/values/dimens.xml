@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="page_margin">20dp</dimen>
+    <dimen name="line_gap">24dp</dimen>
+    <dimen name="column_gap">32dp</dimen>
+    <dimen name="listen_button">76dp</dimen>
+    <!-- Two columns need this much width. -->
+    <dimen name="reading_width">720dp</dimen>
+    <bool name="history_two_pane">false</bool>
+</resources>

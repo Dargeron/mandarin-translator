@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
+    </queries>
+
+    <application
+        android:name="app.liveinterpreter.LiveApp"
+        android:allowBackup="false"
+        android:icon="@drawable/ic_interpreter"
+        android:label="${label}"
+        android:networkSecurityConfig="@xml/network_security"
+        android:theme="@style/Interpreter">
+
+        <service
+            android:name="app.liveinterpreter.ListeningService"
+            android:exported="false"
+            android:foregroundServiceType="microphone" />
+
+        <!-- No configChanges: every screen is rebuilt from LiveApp and its saved state, which is
+             what happens after process death too. -->
+        <activity
+            android:name="app.liveinterpreter.MainActivity"
+            android:exported="true"
+            android:launchMode="singleTop">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <activity
+            android:name="app.liveinterpreter.HistoryActivity"
+            android:exported="false" />
+        <activity
+            android:name="app.liveinterpreter.SettingsActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name="app.liveinterpreter.ShowActivity"
+            android:exported="false" />
+    </application>
+</manifest>
