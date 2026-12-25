@@ -1,8 +1,8 @@
 # Live Interpreter
 
-[Download the Android app from Releases](https://github.com/Dargeron/mandarin-translator/releases/latest) • [Read the Worker code](interpreter.mjs)
+[Download the latest APK](https://github.com/Dargeron/mandarin-translator/releases/latest/download/Live-Interpreter.apk) • [Worker code](interpreter.mjs) • [Android source](android)
 
-Live Mandarin–English captions with pinyin for Android 8+. The APK can play a sample without a server. For live speech, deploy a small server called a Worker in your own Cloudflare account. You control access and usage. This repository contains the server template. The signed Android app is distributed under Releases.
+Live Mandarin–English captions with pinyin for Android 8+. The APK can play a sample without a server. For live speech, deploy a small server called a Worker in your own Cloudflare account. You control access and usage. This repository contains the server template and, in [`android`](android), the source of the app. Signed APKs are under Releases.
 
 ## Version 2
 
