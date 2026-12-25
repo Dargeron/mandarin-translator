@@ -21,7 +21,7 @@ JDK 17 or later and Android SDK 35.
 
 The two ids are two apps to Android. Changing the switch later leaves the settings and the history behind, so pick one for good.
 
-Builds are signed with one key when `APPS_KEYSTORE` (a PKCS12 file), `APPS_KEYSTORE_PASSWORD` and `APPS_KEY_ALIAS` are set, and with the debug key otherwise. GitHub signs releases with the secret `APPS_SIGNING`; see [AGENTS.md](../AGENTS.md).
+Builds are signed with one key when `APPS_KEYSTORE` (a PKCS12 file), `APPS_KEYSTORE_PASSWORD` and `APPS_KEY_ALIAS` are set, and with the debug key otherwise. GitHub signs releases with the secret `APPS_SIGNING` if it is set, and with a throwaway key otherwise; see [AGENTS.md](../AGENTS.md).
 
 Phones and tablets with ARM processors only. For an emulator, add `x86_64` to `abiFilters`.
 
