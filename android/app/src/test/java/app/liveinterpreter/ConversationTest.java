@@ -10,6 +10,7 @@ import static org.junit.Assert.assertTrue;
 import android.os.Handler;
 import android.os.Looper;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Collectors;
@@ -157,9 +158,9 @@ public final class ConversationTest {
         worker.close();
         say("还在吗", false);
         await(() -> app.conversation.offline());
-        worker = new FakeWorker(port);
-        worker.answers.put("/transcribe-whisper", (query, body) -> "{\"transcript\":\"还在吗\"}");
-        worker.answers.put("/translate-gemma", (query, body) -> "{\"sourceLanguage\":\"zh\",\"translation\":\"Still there?\"}");
+        worker = new FakeWorker(port, Map.of(
+                "/transcribe-whisper", (query, body) -> "{\"transcript\":\"还在吗\"}",
+                "/translate-gemma", (query, body) -> "{\"sourceLanguage\":\"zh\",\"translation\":\"Still there?\"}"));
         settle();
         assertEquals(List.of("还在吗|Still there?"), texts());
         assertFalse(app.conversation.offline());

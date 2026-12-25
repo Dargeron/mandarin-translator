@@ -8,6 +8,7 @@ import java.net.InetAddress;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -21,24 +22,29 @@ final class FakeWorker implements AutoCloseable {
 
     static final String CODE = "test-code-test-code-test-code";
     private final ServerSocket server;
+    private volatile boolean closed;
     /** Every connection that was ever opened. */
     final Set<Socket> connections = ConcurrentHashMap.newKeySet();
     final AtomicInteger requests = new AtomicInteger();
     final ConcurrentHashMap<String, Answer> answers = new ConcurrentHashMap<>();
 
     FakeWorker() throws IOException {
-        this(0);
+        this(0, Map.of());
     }
 
-    FakeWorker(int port) throws IOException {
+    /** The answers are there before the first request can arrive. */
+    FakeWorker(int port, Map<String, Answer> known) throws IOException {
         server = new ServerSocket();
         server.setReuseAddress(true);
         server.bind(new java.net.InetSocketAddress(InetAddress.getByName("127.0.0.1"), port), 50);
         answers.put("/health", (query, body) -> "{\"version\":1,\"openai\":false,\"cloudflareWhisper\":true,\"gemma\":true}");
+        answers.putAll(known);
         thread(() -> {
             while (true) {
                 Socket socket = server.accept();
                 connections.add(socket);
+                // A connection can still get in while the server closes. It must not be answered.
+                if (closed) socket.close();
                 thread(() -> serve(socket));
             }
         });
@@ -114,6 +120,7 @@ final class FakeWorker implements AutoCloseable {
 
     @Override
     public void close() {
+        closed = true;
         try {
             server.close();
             for (Socket socket : connections) socket.close();
