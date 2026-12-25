@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center_vertical"
+    android:minHeight="64dp"
+    android:paddingStart="8dp"
+    android:paddingEnd="8dp">
+
+    <TextView
+        android:id="@+id/back"
+        style="@style/Action"
+        android:contentDescription="Back"
+        android:drawableStart="@drawable/ic_back"
+        android:drawableTint="@color/ink" />
+
+    <TextView
+        style="@style/Heading"
+        android:layout_width="0dp"
+        android:layout_weight="1"
+        android:text="Settings"
+        android:textSize="24sp" />
+</LinearLayout>

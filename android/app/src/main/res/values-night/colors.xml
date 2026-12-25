@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="paper">#10261F</color>
+    <color name="panel">#17322A</color>
+    <color name="ink">#EAF2EC</color>
+    <color name="soft">#92AB9F</color>
+    <color name="jade">#97D8B9</color>
+    <color name="on_jade">#10261F</color>
+    <color name="seal">#CF4C37</color>
+    <color name="on_seal">#FFFFFF</color>
+    <color name="notice">#EDC27F</color>
+    <color name="line">#2A4A3F</color>
+    <color name="touch">#2697D8B9</color>
+    <bool name="light_bars">false</bool>
+</resources>

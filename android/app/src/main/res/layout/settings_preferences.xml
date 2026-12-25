@@ -1,0 +1,207 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/preferences"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingStart="@dimen/page_margin"
+    android:paddingEnd="@dimen/page_margin"
+    android:paddingBottom="28dp">
+
+    <TextView
+        style="@style/Heading"
+        android:text="Listening" />
+
+    <Switch
+        android:id="@+id/keep_listening"
+        style="@style/Toggle"
+        android:layout_marginTop="6dp"
+        android:text="Keep listening when locked" />
+
+    <TextView
+        style="@style/Soft"
+        android:text="Listening goes on with the screen off or in another app, with a notification to stop it. Make sure that everyone agrees to be recorded." />
+
+    <TextView
+        style="@style/Body"
+        android:layout_marginTop="18dp"
+        android:fontFamily="sans-serif-medium"
+        android:text="A line ends after a pause of" />
+
+    <RadioGroup
+        android:id="@+id/pace"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content">
+
+        <RadioButton
+            android:id="@+id/pace_quick"
+            style="@style/Choice"
+            android:text="Half a second, for short replies" />
+
+        <RadioButton
+            android:id="@+id/pace_conversation"
+            style="@style/Choice"
+            android:text="One second, for conversation" />
+
+        <RadioButton
+            android:id="@+id/pace_long"
+            style="@style/Choice"
+            android:text="One and a half, for longer explanations" />
+    </RadioGroup>
+
+    <TextView
+        style="@style/Body"
+        android:layout_marginTop="14dp"
+        android:fontFamily="sans-serif-medium"
+        android:text="Microphone" />
+
+    <RadioGroup
+        android:id="@+id/microphone"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content">
+
+        <RadioButton
+            android:id="@+id/microphone_auto"
+            style="@style/Choice"
+            android:text="Automatic, more sensitive after a quiet moment" />
+
+        <RadioButton
+            android:id="@+id/microphone_near"
+            style="@style/Choice"
+            android:text="Near, for noisy rooms" />
+
+        <RadioButton
+            android:id="@+id/microphone_far"
+            style="@style/Choice"
+            android:text="Far, for quiet voices" />
+    </RadioGroup>
+
+    <View
+        style="@style/Rule"
+        android:layout_marginTop="16dp"
+        android:layout_marginBottom="20dp" />
+
+    <TextView
+        style="@style/Heading"
+        android:text="Mandarin voice" />
+
+    <Switch
+        android:id="@+id/read_aloud"
+        style="@style/Toggle"
+        android:layout_marginTop="6dp"
+        android:text="Read translations into Mandarin aloud" />
+
+    <RadioGroup
+        android:id="@+id/voice"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content">
+
+        <RadioButton
+            android:id="@+id/voice_device"
+            style="@style/Choice"
+            android:text="This device’s voice, offline" />
+
+        <RadioButton
+            android:id="@+id/voice_cloud"
+            style="@style/Choice"
+            android:text="OpenAI voice, paid" />
+    </RadioGroup>
+
+    <TextView
+        android:id="@+id/voice_setup"
+        style="@style/Action"
+        android:layout_marginStart="-12dp"
+        android:text="Install a Mandarin voice" />
+
+    <View
+        style="@style/Rule"
+        android:layout_marginTop="12dp"
+        android:layout_marginBottom="20dp" />
+
+    <TextView
+        style="@style/Heading"
+        android:text="Appearance" />
+
+    <RadioGroup
+        android:id="@+id/theme"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:orientation="horizontal">
+
+        <RadioButton
+            android:id="@+id/theme_system"
+            android:layout_width="0dp"
+            android:layout_height="48dp"
+            android:layout_weight="1"
+            android:background="@drawable/segment"
+            android:button="@null"
+            android:gravity="center"
+            android:text="As device"
+            android:textColor="@color/segment_text" />
+
+        <RadioButton
+            android:id="@+id/theme_light"
+            android:layout_width="0dp"
+            android:layout_height="48dp"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:background="@drawable/segment"
+            android:button="@null"
+            android:gravity="center"
+            android:text="Light"
+            android:textColor="@color/segment_text" />
+
+        <RadioButton
+            android:id="@+id/theme_dark"
+            android:layout_width="0dp"
+            android:layout_height="48dp"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:background="@drawable/segment"
+            android:button="@null"
+            android:gravity="center"
+            android:text="Dark"
+            android:textColor="@color/segment_text" />
+    </RadioGroup>
+
+    <View
+        style="@style/Rule"
+        android:layout_marginTop="24dp"
+        android:layout_marginBottom="20dp" />
+
+    <TextView
+        style="@style/Heading"
+        android:text="Usage" />
+
+    <TextView
+        android:id="@+id/usage"
+        style="@style/Soft"
+        android:layout_marginTop="6dp" />
+
+    <TextView
+        android:id="@+id/billing"
+        style="@style/Action"
+        android:layout_marginStart="-12dp"
+        android:text="Open OpenAI billing" />
+
+    <View
+        style="@style/Rule"
+        android:layout_marginTop="12dp"
+        android:layout_marginBottom="20dp" />
+
+    <TextView
+        style="@style/Heading"
+        android:text="About" />
+
+    <TextView
+        android:id="@+id/about"
+        style="@style/Soft"
+        android:layout_marginTop="6dp" />
+
+    <TextView
+        android:id="@+id/licences"
+        style="@style/Action"
+        android:layout_marginStart="-12dp"
+        android:text="Licences" />
+</LinearLayout>

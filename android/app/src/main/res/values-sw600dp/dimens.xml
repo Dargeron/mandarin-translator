@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="page_margin">36dp</dimen>
+    <dimen name="line_gap">28dp</dimen>
+    <dimen name="column_gap">48dp</dimen>
+    <dimen name="listen_button">92dp</dimen>
+</resources>

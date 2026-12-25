@@ -1,0 +1,175 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:baselineAligned="false"
+    android:orientation="horizontal">
+
+    <LinearLayout
+        android:id="@+id/list_pane"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:minHeight="64dp"
+            android:paddingStart="8dp"
+            android:paddingEnd="8dp">
+
+            <TextView
+                android:id="@+id/back"
+                style="@style/Action"
+                android:contentDescription="Back to the conversation"
+                android:drawableStart="@drawable/ic_back"
+                android:drawableTint="@color/ink" />
+
+            <TextView
+                style="@style/Heading"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:text="History" />
+
+            <TextView
+                android:id="@+id/import_files"
+                style="@style/Action"
+                android:drawableStart="@drawable/ic_import"
+                android:text="Import" />
+        </LinearLayout>
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent">
+
+            <ListView
+                android:id="@+id/conversations"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:clipToPadding="false"
+                android:divider="@null"
+                android:listSelector="@android:color/transparent"
+                android:paddingBottom="16dp" />
+
+            <TextView
+                android:id="@+id/list_empty"
+                style="@style/Soft"
+                android:maxWidth="440dp"
+                android:padding="20dp"
+                android:text="No saved conversations yet. Tap Save under a conversation to keep it here.\n\nTo bring conversations over from another installation, export them there as .txt or .md files, then tap Import."
+                android:textSize="16sp"
+                android:visibility="gone" />
+        </FrameLayout>
+    </LinearLayout>
+
+    <View
+        android:id="@+id/pane_rule"
+        android:layout_width="1dp"
+        android:layout_height="match_parent"
+        android:background="@color/line" />
+
+    <LinearLayout
+        android:id="@+id/transcript_pane"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="2.1"
+        android:orientation="vertical">
+
+        <LinearLayout
+            android:id="@+id/transcript_header"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:minHeight="64dp"
+            android:paddingStart="8dp"
+            android:paddingEnd="8dp">
+
+            <TextView
+                android:id="@+id/to_list"
+                style="@style/Action"
+                android:contentDescription="Back to History"
+                android:drawableStart="@drawable/ic_back"
+                android:drawableTint="@color/ink" />
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/title"
+                    style="@style/Heading"
+                    android:maxLines="1"
+                    android:ellipsize="end" />
+
+                <TextView
+                    android:id="@+id/subtitle"
+                    style="@style/Soft"
+                    android:textSize="13sp" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/pinyin"
+                style="@style/Tool"
+                android:layout_width="wrap_content"
+                android:text="Pinyin" />
+
+            <TextView
+                android:id="@+id/export"
+                style="@style/Tool"
+                android:layout_width="wrap_content"
+                android:drawableTop="@drawable/ic_export"
+                android:text="Export" />
+
+            <TextView
+                android:id="@+id/delete"
+                style="@style/Tool"
+                android:layout_width="wrap_content"
+                android:drawableTop="@drawable/ic_delete"
+                android:text="Delete" />
+        </LinearLayout>
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1">
+
+            <ListView
+                android:id="@+id/lines"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:clipToPadding="false"
+                android:divider="@null"
+                android:listSelector="@android:color/transparent"
+                android:paddingTop="4dp"
+                android:paddingBottom="24dp"
+                android:scrollbarStyle="outsideOverlay" />
+
+            <TextView
+                android:id="@+id/choose"
+                style="@style/Soft"
+                android:layout_width="wrap_content"
+                android:layout_gravity="center"
+                android:text="Choose a conversation to read it here."
+                android:textSize="16sp"
+                android:visibility="gone" />
+        </FrameLayout>
+
+        <ImageView
+            android:id="@+id/badge"
+            android:layout_width="164dp"
+            android:layout_height="22dp"
+            android:layout_marginStart="@dimen/page_margin"
+            android:layout_marginTop="8dp"
+            android:layout_marginBottom="12dp"
+            android:background="@drawable/badge"
+            android:contentDescription="Powered by Google Translate"
+            android:padding="4dp"
+            android:src="@drawable/google_translate"
+            android:visibility="gone" />
+    </LinearLayout>
+</LinearLayout>

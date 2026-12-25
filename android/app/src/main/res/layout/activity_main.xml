@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical">
+
+    <include layout="@layout/page" />
+
+    <View style="@style/Rule" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:baselineAligned="false"
+        android:gravity="center"
+        android:paddingStart="8dp"
+        android:paddingTop="8dp"
+        android:paddingEnd="8dp"
+        android:paddingBottom="6dp">
+
+        <TextView
+            android:id="@+id/pinyin"
+            style="@style/Tool"
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:text="Pinyin" />
+
+        <TextView
+            android:id="@+id/reading"
+            style="@style/Tool"
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:text="Text" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1.4"
+            android:gravity="center_horizontal"
+            android:orientation="vertical">
+
+            <app.liveinterpreter.ListenButton
+                android:id="@+id/listen"
+                android:layout_width="@dimen/listen_button"
+                android:layout_height="@dimen/listen_button" />
+
+            <TextView
+                android:id="@+id/listen_label"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:fontFamily="sans-serif-medium"
+                android:importantForAccessibility="no"
+                android:textColor="@color/ink"
+                android:textSize="14sp" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/save"
+            style="@style/Tool"
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:drawableTop="@drawable/ic_save"
+            android:text="Save" />
+
+        <TextView
+            android:id="@+id/more"
+            style="@style/Tool"
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:drawableTop="@drawable/ic_more"
+            android:text="More" />
+    </LinearLayout>
+</LinearLayout>

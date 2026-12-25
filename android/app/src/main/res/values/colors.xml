@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Celadon: the grey-green of the glaze by day, the green of the same pot in shade by night. -->
+<resources>
+    <color name="paper">#E4EBE5</color>
+    <color name="panel">#F1F5F1</color>
+    <!-- Spoken words. -->
+    <color name="ink">#13231D</color>
+    <!-- Pinyin, earlier states, secondary text. -->
+    <color name="soft">#50645B</color>
+    <!-- The interpreter's words, and controls. -->
+    <color name="jade">#14604A</color>
+    <color name="on_jade">#F1F5F1</color>
+    <!-- Seal red means one thing: the microphone is on. -->
+    <color name="seal">#B3372A</color>
+    <color name="on_seal">#FFFFFF</color>
+    <color name="notice">#7A4A08</color>
+    <color name="line">#C0CFC5</color>
+    <color name="touch">#2614604A</color>
+    <bool name="light_bars">true</bool>
+</resources>
